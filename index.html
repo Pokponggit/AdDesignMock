@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบฝึกทำข้อสอบจำลอง: การออกแบบระบบไฟฟ้าแรงสูงและระบบไฟฟ้าในอาคาร</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased selection:bg-blue-200 selection:text-blue-900">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">คลังข้อสอบจำลองเตรียมสอบ (60 ข้อ)</h1>
+          <p class="text-xs sm:text-sm text-slate-500">อาคารสูง • สายทนไฟ • Fire Alarm • Substation & Grounding</p>
+        </div>
+      </div>
+
+      <!-- Overall Progress Pill -->
+      <div class="flex items-center gap-2 self-start sm:self-auto bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200 text-xs sm:text-sm font-medium text-slate-700">
+        <span>ทำแล้วทั้งหมด:</span>
+        <span id="global-progress-text" class="font-bold text-blue-600">0 / 60 ข้อ</span>
+      </div>
+    </div>
+
+    <!-- Set Selector Tabs -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-3">
+      <div class="grid grid-cols-3 gap-2 sm:gap-3" role="tablist">
+        <button id="tab-easy" onclick="switchSet('easy')" class="set-tab group relative flex flex-col sm:flex-row items-center justify-between p-2.5 sm:px-4 sm:py-3 rounded-xl border-2 text-left transition-all duration-200 cursor-pointer">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span class="font-bold text-sm sm:text-base">ชุดที่ 1: ง่าย</span>
+          </div>
+          <span id="score-badge-easy" class="text-xs font-semibold px-2 py-0.5 rounded-md mt-1 sm:mt-0 bg-slate-100 text-slate-600">0/20</span>
+        </button>
+
+        <button id="tab-medium" onclick="switchSet('medium')" class="set-tab group relative flex flex-col sm:flex-row items-center justify-between p-2.5 sm:px-4 sm:py-3 rounded-xl border-2 text-left transition-all duration-200 cursor-pointer">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <span class="font-bold text-sm sm:text-base">ชุดที่ 2: ปานกลาง</span>
+          </div>
+          <span id="score-badge-medium" class="text-xs font-semibold px-2 py-0.5 rounded-md mt-1 sm:mt-0 bg-slate-100 text-slate-600">0/20</span>
+        </button>
+
+        <button id="tab-hard" onclick="switchSet('hard')" class="set-tab group relative flex flex-col sm:flex-row items-center justify-between p-2.5 sm:px-4 sm:py-3 rounded-xl border-2 text-left transition-all duration-200 cursor-pointer">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span class="font-bold text-sm sm:text-base">ชุดที่ 3: ยาก</span>
+          </div>
+          <span id="score-badge-hard" class="text-xs font-semibold px-2 py-0.5 rounded-md mt-1 sm:mt-0 bg-slate-100 text-slate-600">0/20</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+
+    <!-- Set Info & Progress Bar Card -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div>
+          <span id="set-difficulty-pill" class="inline-block text-xs font-bold px-2.5 py-1 rounded-full mb-1">ระดับง่าย</span>
+          <h2 id="set-title" class="text-base sm:text-lg font-bold text-slate-900">ชุดที่ 1: พื้นฐานนิยาม มาตรฐาน และค่าตัวเลขสำคัญ</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleQuestionGrid()" class="text-xs sm:text-sm font-medium px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            <span>ผังข้อสอบ (1-20)</span>
+          </button>
+          <button onclick="confirmResetSet()" class="text-xs sm:text-sm font-medium px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer">
+            เริ่มชุดนี้ใหม่
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+        <div id="set-progress-bar" class="bg-blue-600 h-full rounded-full transition-all duration-300" style="width: 5%"></div>
+      </div>
+      <div class="flex justify-between text-xs text-slate-500 mt-1.5 font-medium">
+        <span id="question-counter-label">ข้อที่ 1 จาก 20</span>
+        <span id="set-score-label">ตอบถูก 0 ข้อ</span>
+      </div>
+
+      <!-- Collapsible Question Navigator Grid -->
+      <div id="question-grid-drawer" class="hidden mt-4 pt-4 border-t border-slate-100">
+        <p class="text-xs font-semibold text-slate-500 mb-2.5">คลิกหมายเลขข้อเพื่อกระโดดไปยังข้อนั้นทันที:</p>
+        <div id="question-grid-buttons" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- Quiz Card (Active Question View) -->
+    <section id="quiz-card" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 shadow-sm transition-all">
+      <!-- Topic Tag & Question Number -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <span id="question-topic-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-100">
+          หมวด: อาคารสูงและระบบไฟฟ้าช่วยชีวิต
+        </span>
+        <span id="question-status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500">
+          ยังไม่ได้ตอบ
+        </span>
+      </div>
+
+      <!-- Question Text -->
+      <h3 id="question-text" class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed mb-6">
+        กำลังโหลดคำถาม...
+      </h3>
+
+      <!-- Hint Button & Collapsible Hint Box -->
+      <div class="mb-6">
+        <button id="hint-toggle-btn" onclick="toggleHint()" class="inline-flex items-center gap-2 text-sm font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-4 py-2 rounded-xl transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-500" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z" />
+          </svg>
+          <span id="hint-btn-text">ดูคำใบ้ (Hint)</span>
+        </button>
+
+        <div id="hint-box" class="hidden mt-3 p-4 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 text-sm sm:text-base leading-relaxed">
+          <div class="flex items-start gap-2.5">
+            <span class="font-bold shrink-0">💡 คำใบ้:</span>
+            <p id="hint-text"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multiple Choice Options -->
+      <div id="options-container" class="flex flex-col gap-3"></div>
+
+      <!-- Explanation / Rationale Box (Revealed upon answering) -->
+      <div id="explanation-box" class="hidden mt-6 p-5 rounded-2xl border-2 transition-all">
+        <div class="flex items-center gap-2 mb-2">
+          <span id="explanation-icon" class="text-xl"></span>
+          <h4 id="explanation-header" class="font-bold text-base sm:text-lg"></h4>
+        </div>
+        <p id="explanation-text" class="text-sm sm:text-base leading-relaxed text-slate-700"></p>
+      </div>
+
+      <!-- Navigation Footer inside Card -->
+      <div class="mt-8 pt-5 border-t border-slate-100 flex items-center justify-between gap-3">
+        <button id="prev-btn" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm sm:text-base disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>ข้อก่อนหน้า</span>
+        </button>
+
+        <button id="summary-btn" onclick="showSummaryModal()" class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-sm sm:text-base transition cursor-pointer">
+          สรุปผลคะแนนชุดนี้
+        </button>
+
+        <button id="next-btn" onclick="nextQuestion()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm sm:text-base transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+          <span id="next-btn-text">ข้อถัดไป</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Summary View Card (Shown when clicking Summary or completing all 20) -->
+    <section id="summary-card" class="hidden bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+      <div class="text-center max-w-xl mx-auto">
+        <div id="summary-emoji" class="w-16 h-16 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-3xl mx-auto mb-4">
+          🏆
+        </div>
+        <h2 id="summary-title" class="text-2xl font-bold text-slate-900 mb-2">สรุปผลการทำข้อสอบ ชุดที่ 1 (ง่าย)</h2>
+        <p id="summary-subtitle" class="text-slate-600 text-sm sm:text-base mb-6">คุณทำข้อสอบครบแล้ว ตรวจสอบคะแนนและทบทวนข้อที่ผิดได้เลย</p>
+
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500 font-medium mb-1">คะแนนที่ได้</div>
+            <div id="summary-score" class="text-2xl sm:text-3xl font-bold text-blue-600">0 / 20</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs text-emerald-700 font-medium mb-1">ตอบถูก</div>
+            <div id="summary-correct" class="text-2xl sm:text-3xl font-bold text-emerald-600">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200">
+            <div class="text-xs text-rose-700 font-medium mb-1">ตอบผิด / ยังไม่ตอบ</div>
+            <div id="summary-wrong" class="text-2xl sm:text-3xl font-bold text-rose-600">20</div>
+          </div>
+        </div>
+
+        <!-- Topic Breakdown -->
+        <div class="text-left bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 mb-6">
+          <h3 class="font-bold text-sm sm:text-base text-slate-800 mb-3">วิเคราะห์คะแนนแยกตามหมวดวิชา:</h3>
+          <div id="topic-breakdown-list" class="flex flex-col gap-2.5 text-sm"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button onclick="closeSummaryModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm sm:text-base transition cursor-pointer">
+            กลับไปดูรายข้อ
+          </button>
+          <button onclick="resetCurrentSetDirect()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm sm:text-base transition cursor-pointer">
+            ทำชุดนี้ใหม่อีกครั้ง
+          </button>
+          <button id="next-set-cta" onclick="goToNextSet()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm sm:text-base transition shadow-sm cursor-pointer">
+            ไปทำชุดถัดไป →
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Custom Modal Dialog (Replaces confirm/alert) -->
+  <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-2">ยืนยันการรีเซ็ตคำตอบ</h3>
+      <p id="modal-message" class="text-sm text-slate-600 mb-6">คุณต้องการล้างคำตอบทั้งหมดของข้อสอบชุดนี้เพื่อเริ่มทำใหม่ใช่หรือไม่?</p>
+      <div class="flex justify-end gap-2.5">
+        <button onclick="closeCustomModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-sm cursor-pointer">ยกเลิก</button>
+        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm cursor-pointer">ยืนยันล้างคำตอบ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // คลังข้อสอบทั้งหมด 60 ข้อ (แบ่งเป็น 3 ชุด: easy, medium, hard ชุดละ 20 ข้อ)
+    // สัดส่วนแต่ละชุด: อาคารสูง (6) + สายทนไฟ (6) + Fire Alarm (5) + Substation (3)
+    // =========================================================================
+    const examData = {
+      easy: {
+        title: "ชุดที่ 1: ระดับง่าย — พื้นฐานนิยาม มาตรฐาน และตัวเลขสำคัญ",
+        badgeText: "ระดับง่าย (พื้นฐาน & ตัวเลขมาตรฐาน)",
+        badgeClass: "bg-emerald-100 text-emerald-800",
+        questions: [
+          // --- หมวด 1: อาคารสูงและระบบไฟฟ้าช่วยชีวิต (6 ข้อ) ---
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ตามกฎหมายควบคุมอาคารและมาตรฐานการติดตั้งทางไฟฟ้า 'อาคารสูง' หมายถึงอาคารที่บุคคลอาจเข้าอยู่หรือเข้าใช้สอยได้โดยมีความสูงตั้งแต่กี่เมตรขึ้นไป?",
+            options: [
+              "ตั้งแต่ 15 เมตรขึ้นไป",
+              "ตั้งแต่ 18 เมตรขึ้นไป",
+              "ตั้งแต่ 23 เมตรขึ้นไป",
+              "ตั้งแต่ 28 เมตรขึ้นไป"
+            ],
+            correctIndex: 2,
+            hint: "ตัวเลขมาตรฐานความสูงอาคารสูงอยู่ระหว่าง 20 ถึง 25 เมตร และให้วัดจากระดับพื้นดินที่ก่อสร้างถึงพื้นดาดฟ้า (เสาสัญญาณไม่นับรวม)",
+            explanation: "ถูกต้อง! อาคารสูง หมายถึง อาคารที่บุคคลอาจเข้าอยู่หรือเข้าใช้สอยได้โดยมีความสูงตั้งแต่ 23 เมตรขึ้นไป โดยไม่นับรวมเสาสัญญาณหรือโครงสร้างที่ไม่ใช่พื้นที่ใช้สอยอาคาร"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "'อาคารขนาดใหญ่พิเศษ' หมายถึงอาคารที่ก่อสร้างขึ้นเพื่อใช้พื้นที่อาคารหรือส่วนใดของอาคารเป็นที่อยู่อาศัยหรือประกอบกิจการ โดยมีพื้นที่รวมกันทุกชั้นในหลังเดียวกันตั้งแต่เท่าใดขึ้นไป?",
+            options: [
+              "ตั้งแต่ 1,000 ตารางเมตรขึ้นไป",
+              "ตั้งแต่ 2,000 ตารางเมตรขึ้นไป",
+              "ตั้งแต่ 5,000 ตารางเมตรขึ้นไป",
+              "ตั้งแต่ 10,000 ตารางเมตรขึ้นไป"
+            ],
+            correctIndex: 3,
+            hint: "เป็นตัวเลขพื้นที่หลักหมื่นตารางเมตร ส่วน 1,000 ตร.ม. เป็นเกณฑ์ของอาคารชุมนุมคน",
+            explanation: "อาคารขนาดใหญ่พิเศษ ต้องมีพื้นที่รวมกันทุกชั้นในหลังเดียวกันตั้งแต่ 10,000 ตารางเมตรขึ้นไป ซึ่งกฎหมายบังคับให้ต้องมีวงจรไฟฟ้าช่วยชีวิตและใช้สายทนไฟ"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "เกณฑ์ของ 'อาคารชุมนุมคน' กำหนดให้มีพื้นที่ตั้งแต่กี่ตารางเมตรขึ้นไป หรือสามารถจุคนได้ตั้งแต่กี่คนขึ้นไป?",
+            options: [
+              "พื้นที่ 500 ตร.ม. ขึ้นไป หรือจุคนได้ 250 คนขึ้นไป",
+              "พื้นที่ 1,000 ตร.ม. ขึ้นไป หรือจุคนได้ 500 คนขึ้นไป",
+              "พื้นที่ 2,000 ตร.ม. ขึ้นไป หรือจุคนได้ 1,000 คนขึ้นไป",
+              "พื้นที่ 10,000 ตร.ม. ขึ้นไป หรือจุคนได้ 2,000 คนขึ้นไป"
+            ],
+            correctIndex: 1,
+            hint: "จำคู่ตัวเลข 1,000 กับ 500 (พื้นที่ 1,000 / คน 500)",
+            explanation: "อาคารชุมนุมคน หมายถึง อาคารหรือส่วนใดของอาคารที่บุคคลอาจเข้าไปภายในเพื่อประโยชน์ในการชุมนุมคนที่มีพื้นที่ตั้งแต่ 1,000 ตารางเมตรขึ้นไป หรือชุมนุมคนได้ตั้งแต่ 500 คนขึ้นไป"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ตามมาตรฐาน มยผ. 4501-51 ข้อ 3.2.2 ที่ว่างเพื่อปฏิบัติงาน (Working Space) สำหรับแผงสวิตช์ไฟฟ้า ต้องมีความสูงและความกว้างขั้นต่ำเท่าใด?",
+            options: [
+              "สูงไม่น้อยกว่า 2.00 เมตร และกว้างไม่น้อยกว่า 0.90 เมตร",
+              "สูงไม่น้อยกว่า 1.80 เมตร และกว้างไม่น้อยกว่า 0.75 เมตร",
+              "สูงไม่น้อยกว่า 2.50 เมตร และกว้างไม่น้อยกว่า 1.20 เมตร",
+              "สูงไม่น้อยกว่า 2.20 เมตร และกว้างไม่น้อยกว่า 0.60 เมตร"
+            ],
+            correctIndex: 0,
+            hint: "ความสูงเท่ากับความสูงมาตรฐานของประตูคนเดิน (2 เมตร) และความกว้างเกือบ 1 เมตร (90 เซนติเมตร)",
+            explanation: "ตาม มยผ. 4501-51 ที่ว่างเพื่อปฏิบัติงานต้องมีความสูงไม่น้อยกว่า 2.00 เมตร และกว้างไม่น้อยกว่า 0.90 เมตร เพื่อให้ผู้ปฏิบัติงานทำงานและบำรุงรักษาได้อย่างปลอดภัย"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ในการออกแบบระบบหม้อแปลงไฟฟ้า ความหมายของเกณฑ์ความเชื่อถือได้แบบ 'N-1' คือข้อใด?",
+            options: [
+              "ติดตั้งหม้อแปลงเพียง 1 ลูกให้พอดีกับโหลดทั้งหมด",
+              "ระบบต้องยังคงทำงานจ่ายโหลดได้ตามปกติ เมื่ออุปกรณ์สำคัญตัวใดตัวหนึ่งเสียหรือหายไป 1 หน่วย",
+              "ลดขนาดหม้อแปลงลง 1 พิกัดมาตรฐานเพื่อประหยัดงบประมาณ",
+              "ตัดโหลดฉุกเฉินออก 1 วงจรเมื่อเกิดไฟฟ้าดับ"
+            ],
+            correctIndex: 1,
+            hint: "N คือจำนวนอุปกรณ์ทั้งหมดที่มีอยู่ ลบออกไป 1 ตัว ระบบต้องยังรอดและจ่ายไฟได้ครบ",
+            explanation: "N-1 เป็นเกณฑ์ความเชื่อถือได้ หมายถึง ระบบต้องยังคงทำงานได้เมื่ออุปกรณ์สำคัญตัวใดตัวหนึ่งหายไป 1 หน่วย เช่น มีหม้อแปลง 2 ตัว หากเสีย 1 ตัว อีกตัวที่เหลือต้องรับโหลดทั้งหมดได้"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ตามข้อกำหนดของ วสท. สำหรับการออกแบบ MDB และระบบไฟฟ้าแรงต่ำในอาคาร ค่าแรงดันตก (Voltage Drop) สูงสุดต้องไม่เกินกี่เปอร์เซ็นต์ และ ACB rating ของ MDB ต้องมีขนาดไม่น้อยกว่าเท่าใด?",
+            options: [
+              "Voltage drop <= 3% และ ACB rating >= 15 kA",
+              "Voltage drop <= 5% และ ACB rating >= 30 kA",
+              "Voltage drop <= 2% และ ACB rating >= 25 kA",
+              "Voltage drop <= 10% และ ACB rating >= 50 kA"
+            ],
+            correctIndex: 1,
+            hint: "แรงดันตกรวมในระบบแรงต่ำไม่เกิน 5% และพิกัดตัดกระแสลัดวงจรของเมนเบรกเกอร์ MDB ไม่ต่ำกว่า 30 kA",
+            explanation: "ข้อกำหนดตาม วสท. ระบุให้ Busbar & Cable sizing >= 125% ของ FLA, ตรวจสอบ Voltage drop <= 5% (ระบบแรงต่ำ) และ MDB ต้องใช้ ACB rating >= 30 kA"
+          },
+
+          // --- หมวด 2: สายทนไฟและวงจรไฟฟ้าช่วยชีวิต (6 ข้อ) ---
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "มาตรฐานการทนไฟของสายไฟฟ้าและวงจรไฟฟ้าช่วยชีวิต อ้างอิงอยู่ในบทใดของมาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย พ.ศ. 2556?",
+            options: [
+              "บทที่ 1, บทที่ 2 และบทที่ 3",
+              "บทที่ 5, บทที่ 6 และบทที่ 7",
+              "บทที่ 11, บทที่ 12 และบทที่ 13",
+              "บทที่ 14, บทที่ 15 และบทที่ 16"
+            ],
+            correctIndex: 2,
+            hint: "เป็น 3 บทสุดท้ายของมาตรฐานฯ พ.ศ. 2556 (เรื่องสายทนไฟ วงจรช่วยชีวิต และอาคารสาธารณะใต้ผิวดิน)",
+            explanation: "อ้างอิงจากมาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย พ.ศ. 2556 บทที่ 11 มาตรฐานการทนไฟของสายไฟฟ้า, บทที่ 12 วงจรไฟฟ้าช่วยชีวิต และบทที่ 13 อาคารเพื่อการสาธารณะใต้ผิวดิน"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "หากสายไฟฟ้าของวงจรไฟฟ้าช่วยชีวิตมีเปลือกนอกไม่ใช่โลหะ กฎหมายบังคับให้เดินสายร้อยในท่อชนิดใดเท่านั้น?",
+            options: [
+              "ท่อโลหะบาง (EMT) หรือท่ออโลหะแข็ง (PVC)",
+              "ท่อโลหะหนา (RSC/RMC) หรือท่อโลหะหนาปานกลาง (IMC) เท่านั้น ห้ามใช้ EMT",
+              "ท่อเฟล็กซ์อ่อนกันน้ำ (Liquid-tight Flexible Conduit)",
+              "รางเคเบิลแบบเปิดฝา (Open Cable Tray) ได้ทุกกรณี"
+            ],
+            correctIndex: 1,
+            hint: "ท่อต้องมีความแข็งแรงทนทานต่อแรงกระแทกและเปลวไฟสูง ท่อบางอย่าง EMT ถูกห้ามใช้เด็ดขาด",
+            explanation: "สายไฟฟ้าที่เปลือกนอกไม่ใช่โลหะจะต้องเดินสายร้อยท่อโลหะหนา (RSC, RMC) หรือท่อโลหะหนาปานกลาง (IMC) เท่านั้น ห้ามใช้ท่อโลหะบาง (EMT)"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "มาตรฐานการทดสอบการทนไฟ BS 6387 ระดับชั้น 'CWZ' หมายถึงคุณสมบัติการทนทานต่อสภาวะใดบ้าง?",
+            options: [
+              "ทนความร้อนต่ำ ทนความชื้น และทนแรงดันเกิน",
+              "ทนไฟอย่างเดียว (C) ทนไฟพร้อมฉีดน้ำ (W) และทนไฟพร้อมแรงกระแทกทางกล (Z)",
+              "ทนการกัดกร่อนของสารเคมี (C) ทนลมแรง (W) และไม่ลามไฟ (Z)",
+              "ทนกระแสลัดวงจร (C) ทนการดัดโค้ง (W) และไม่มีควันพิษ (Z)"
+            ],
+            correctIndex: 1,
+            hint: "C = Fire alone (Resistance to fire), W = Water (Fire with water), Z = Mechanical shock (Fire with mechanical shock)",
+            explanation: "BS 6387 Category CWZ คือระดับการทนไฟสูงสุดของมาตรฐานอังกฤษ โดย C = ทนไฟอย่างเดียว, W = ทนไฟร่วมกับน้ำ (เช่น สปริงเกอร์หรือน้ำดับเพลิง), Z = ทนไฟร่วมกับแรงกระแทก (เช่น เศษวัสดุตกใส่)"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "มาตรฐาน IEC 60754-2 และ IEC 61034-2 ที่ใช้ทดสอบร่วมกับสายทนไฟ หมายถึงการทดสอบเรื่องใดตามลำดับ?",
+            options: [
+              "การทนแรงดันอิมพัลส์ และ การทนกระแสลัดวงจร",
+              "การปล่อยก๊าซกรด/ก๊าซพิษ และ การปล่อยควันทึบ",
+              "การกันน้ำเข้าเปลือกสาย และ การทนแรงดึง",
+              "ความต้านทานฉนวน และ ค่าความจุไฟฟ้าของสาย"
+            ],
+            correctIndex: 1,
+            hint: "754 เกี่ยวกับความเป็นกรด (Acid gas) ส่วน 61034 เกี่ยวกับความหนาแน่นของควัน (Smoke density)",
+            explanation: "IEC 60754-2 เป็นมาตรฐานทดสอบการปล่อยก๊าซกรด/ก๊าซกัดกร่อนเมื่อสายถูกเผาไหม้ ส่วน IEC 61034-2 เป็นมาตรฐานวัดความหนาแน่นของการปล่อยควันเพื่อให้ผู้คนมองเห็นทางหนีไฟ"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "ระบบใดต่อไปนี้ จัดอยู่ในกลุ่ม 'วงจรไฟฟ้าช่วยชีวิต' ที่ต้องใช้สายทนไฟ?",
+            options: [
+              "ระบบปรับอากาศส่วนกลาง (Chiller) และป้ายโฆษณาหน้าอาคาร",
+              "ระบบเต้ารับคอมพิวเตอร์ทั่วไปในสำนักงาน",
+              "ระบบอัดอากาศสำหรับบันไดหนีไฟ และระบบเครื่องสูบน้ำดับเพลิง",
+              "ระบบแสงสว่างตกแต่งสวนภายนอกอาคาร"
+            ],
+            correctIndex: 2,
+            hint: "เลือกอุปกรณ์ที่จำเป็นต่อการอพยพหนีไฟและการดับเพลิงขณะเกิดอัคคีภัย",
+            explanation: "ระบบอัดอากาศสำหรับบันไดหนีไฟ (Staircase Pressurization) และระบบเครื่องสูบน้ำดับเพลิง (Fire Pump) เป็นวงจรไฟฟ้าช่วยชีวิตกลุ่ม [B] ที่ต้องทำงานต่อเนื่องขณะเกิดเพลิงไหม้ จึงต้องใช้สายทนไฟ"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "สำหรับอาคารเพื่อการสาธารณะใต้ผิวดิน (เช่น สถานีรถไฟใต้ดิน อาคารจอดรถใต้ดิน) แบ่งวงจรไฟฟ้าออกเป็น 3 ประเภท ประเภทใดบ้างที่บังคับให้ต้องใช้สายทนไฟ?",
+            options: [
+              "ประเภทที่ 1 เท่านั้น",
+              "ประเภทที่ 2 และ ประเภทที่ 3",
+              "ประเภทที่ 1 และ ประเภทที่ 2",
+              "ทุกประเภท (ประเภทที่ 1, 2 และ 3)"
+            ],
+            correctIndex: 1,
+            hint: "ประเภทที่ 1 คือความปลอดภัยตามปกติ ส่วนประเภทที่ 2 (ความปลอดภัยสูง) และ 3 (ความปลอดภัยสูงมาก) เกี่ยวข้องกับชีวิต",
+            explanation: "อาคารเพื่อการสาธารณะใต้ผิวดินแบ่งวงจรเป็น 3 ประเภท: ประเภทที่ 1 (ความปลอดภัยตามปกติ), ประเภทที่ 2 (ความปลอดภัยสูง) และประเภทที่ 3 (ความปลอดภัยสูงมาก) โดยประเภทที่ 2 และ 3 ต้องใช้สายทนไฟ"
+          },
+
+          // --- หมวด 3: ระบบแจ้งเหตุเพลิงไหม้ Fire Alarm (5 ข้อ) ---
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "ในการออกแบบเบื้องต้น ระยะห่างมาตรฐาน (Spacing) ของตัวตรวจจับควันแบบจุด (Point-type Smoke Detector) คือ 7.5 เมตร คิดเป็นพื้นที่ครอบคลุมต่อหัวตรวจจับ 1 ตัวเท่ากับกี่ตารางเมตร?",
+            options: [
+              "25.00 ตารางเมตร",
+              "49.00 ตารางเมตร",
+              "56.25 ตารางเมตร",
+              "81.00 ตารางเมตร"
+            ],
+            correctIndex: 2,
+            hint: "นำระยะห่าง 7.5 เมตร มาคูณกัน (7.5 x 7.5)",
+            explanation: "พื้นที่ครอบคลุมโดยประมาณของ Smoke Detector คือ Ad = 7.5 m x 7.5 m = 56.25 ตารางเมตร"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "ในการติดตั้ง Smoke Detector บนฝ้าเพดาน ต้องเว้นที่ว่างโล่งใต้ตัวตรวจจับ (Free space below detector) อย่างน้อยกี่มิลลิเมตร?",
+            options: [
+              "100 มิลลิเมตร",
+              "250 มิลลิเมตร",
+              "500 มิลลิเมตร",
+              "1,000 มิลลิเมตร"
+            ],
+            correctIndex: 2,
+            hint: "ครึ่งเมตร (50 เซนติเมตร) เพื่อไม่ให้ชั้นวางของหรือสิ่งกีดขวางบังการไหลของควัน",
+            explanation: "ตามมาตรฐานการติดตั้ง ต้องมีพื้นที่ว่างโล่งใต้หัวตรวจจับควันอย่างน้อย 500 มิลลิเมตร (50 ซม.) เพื่อให้ควันลอยเข้าสู่ตัวตรวจจับได้โดยไม่ถูกสิ่งกีดขวางปิดกั้น"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "ต้องติดตั้งหัวตรวจจับควัน (Smoke Detector) ห่างจากหัวจ่ายลมเย็นหรือเครื่องส่งลมเย็น (Air Handling Unit - AHU) อย่างน้อยเท่าใด?",
+            options: [
+              "อย่างน้อย 0.30 เมตร",
+              "อย่างน้อย 0.50 เมตร",
+              "อย่างน้อย 1.00 เมตร",
+              "อย่างน้อย 3.00 เมตร"
+            ],
+            correctIndex: 2,
+            hint: "1 เมตร เพื่อป้องกันไม่ให้กระแสลมแรงเป่าควันหนีไปจากหัวตรวจจับ",
+            explanation: "ต้องติดตั้งหัวตรวจจับห่างจาก Air Handling Unit (AHU) หรือช่องจ่ายลมอย่างน้อย 1 เมตร เพื่อหลีกเลี่ยงลมเป่าโดยตรงซึ่งจะทำให้ตรวจจับควันล่าช้าหรือไม่ทำงาน"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "สำหรับห้องนอน (เช่น ในโรงแรมหรือคอนโดมิเนียม) ระดับความดังของเสียงสัญญาณแจ้งเหตุเพลิงไหม้ที่บริเวณ 'หัวเตียง' ต้องมีความดังไม่น้อยกว่ากี่ dB(A)?",
+            options: [
+              "60 dB(A)",
+              "65 dB(A)",
+              "75 dB(A)",
+              "90 dB(A)"
+            ],
+            correctIndex: 2,
+            hint: "พื้นที่ทั่วไปต้องการ 65 dB(A) แต่ห้องนอนต้องการเสียงดังกว่าเพื่อปลุกคนหลับให้ตื่น",
+            explanation: "กรณีของห้องนอน จะต้องมีความดังอย่างน้อย 75 dB(A) ที่หัวเตียงเพื่อปลุกผู้ที่นอนหลับให้ตื่นทันท่วงที"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "ความสูงเพดานสูงสุด (Maximum ceiling height) สำหรับการติดตั้ง Point-type Smoke Detector โดยทั่วไปคือข้อใด?",
+            options: [
+              "7.5 เมตร",
+              "9.0 เมตร",
+              "10.5 เมตร",
+              "25.0 เมตร"
+            ],
+            correctIndex: 2,
+            hint: "สูงกว่า Heat detector class A (9.0 ม.) อยู่ 1.5 เมตร (และอนุโลมได้ถึง 12.5 ม. หากพื้นที่ไม่เกิน 10%)",
+            explanation: "ตามตาราง Limits of ceiling heights: Heat detector class A สูงสุด 9.0 ม., Point-type smoke detector สูงสุด 10.5 ม. (อนุโลมได้ถึง 12.5 ม. สำหรับพื้นที่ส่วนน้อยไม่เกิน 10%) และ Optical beam detector สูงสุด 25.0 ม."
+          },
+
+          // --- หมวด 4: Substation และระบบแรงสูง/การต่อลงดิน (3 ข้อ) ---
+          {
+            topic: "Substation และระบบแรงสูง/การต่อลงดิน",
+            question: "ก๊าซฉนวน SF6 ที่ใช้ใน Gas-Insulated Switchgear (GIS) มีสมรรถนะทางไฟฟ้าสูงมาก แต่มีข้อเสียสำคัญด้านสิ่งแวดล้อมอย่างไร?",
+            options: [
+              "ทำลายชั้นโอโซน (ODP สูงมาก)",
+              "เป็นก๊าซเรือนกระจกที่มีค่าศักยภาพในการทำให้โลกร้อน (GWP) สูงมากถึง 23,500",
+              "ติดไฟได้ง่ายเมื่อสัมผัสกับอากาศ",
+              "มีจุดเดือดสูงมากจนกลายเป็นของเหลวที่อุณหภูมิห้อง"
+            ],
+            correctIndex: 1,
+            hint: "ค่า ODP ของ SF6 เป็น 0 แต่ค่า Global Warming Potential (GWP) สูงมากกว่า CO2 ถึง 23,500 เท่า",
+            explanation: "SF6 มีค่า ODP = 0 (ไม่ทำลายโอโซน) และสมรรถนะฉนวนดีเยี่ยม แต่มีค่า GWP สูงถึง 23,500 จึงเป็นก๊าซเรือนกระจกที่รุนแรงมากและกำลังถูกทดแทนด้วยก๊าซทางเลือกยุคใหม่"
+          },
+          {
+            topic: "Substation และระบบแรงสูง/การต่อลงดิน",
+            question: "หม้อแปลงวัดกระแส (Current Transformer - CT) ที่แบ่งเป็น Class M และ Class P แตกต่างกันอย่างไร?",
+            options: [
+              "Class M ใช้สำหรับวัดพลังงานไฟฟ้า (Metering) ส่วน Class P ใช้สำหรับระบบป้องกัน (Protection)",
+              "Class M ใช้ในระบบแรงต่ำ ส่วน Class P ใช้ในระบบแรงสูงเท่านั้น",
+              "Class M เป็นแบบแห้ง ส่วน Class P เป็นแบบแช่น้ำมัน",
+              "Class M ทนกระแสลัดวงจรได้สูงกว่า Class P"
+            ],
+            correctIndex: 0,
+            hint: "M = Measurement / Metering (แม่นยำช่วงโหลดปกติ), P = Protection (ไม่่อิ่มตัวง่ายช่วงเกิด Fault)",
+            explanation: "Class M (Metering) ใช้ร่วมกับมิเตอร์วัดพลังงาน ต้องการความแม่นยำสูงในช่วงโหลดปกติ (เช่น Class 0.2, 0.5) ส่วน Class P (Protection) ใช้ส่งสัญญาณให้รีเลย์ป้องกัน ต้องการความแม่นยำในช่วงกระแสสูงขณะเกิด Fault"
+          },
+          {
+            topic: "Substation และระบบแรงสูง/การต่อลงดิน",
+            question: "ระบบต่อลงดินแบบความต้านทานสูง (High-Resistance Grounding - HRG) จะจำกัดกระแสลัดวงจรลงดินทางด้านปฐมภูมิให้อยู่ในช่วงประมาณเท่าใด?",
+            options: [
+              "1 – 25 A (ทั่วไปประมาณ 1 – 10 A)",
+              "50 – 600 A",
+              "1,000 – 5,000 A",
+              "มากกว่า 10,000 A"
+            ],
+            correctIndex: 0,
+            hint: "กระแสน้อยมากระดับหลักหน่วยถึงไม่เกิน 25 แอมป์ ส่วน 50 – 600 A คือระบบ Low-Impedance Grounding",
+            explanation: "ระบบต่อลงดินแบบความต้านทานสูง (HRG) จำกัดกระแสลัดวงจรลงดินประมาณ 1 – 25 A (ปกติทั่วไป 1 – 10 A) ทำให้เกิดแรงดันเกินชั่วขณะไม่สูงมาก (ประมาณ 2.5 เท่า)"
+          }
+        ]
+      },
+
+      // =========================================================================
+      // ชุดที่ 2: ระดับปานกลาง (20 ข้อ)
+      // =========================================================================
+      medium: {
+        title: "ชุดที่ 2: ระดับปานกลาง — การประยุกต์ใช้มาตรฐาน การเลือกใช้อุปกรณ์ และคำนวณพื้นฐาน",
+        badgeText: "ระดับปานกลาง (ประยุกต์มาตรฐาน & คำนวณพื้นฐาน)",
+        badgeClass: "bg-amber-100 text-amber-800",
+        questions: [
+          // --- หมวด 1: อาคารสูงและระบบไฟฟ้าช่วยชีวิต (6 ข้อ) ---
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ห้องติดตั้งหม้อแปลงไฟฟ้าในอาคารตามมาตรฐาน มยผ. 4501-51 ข้อกำหนดระยะห่างขั้นต่ำข้อใดต่อไปนี้ 'ถูกต้องทั้งหมด'?",
+            options: [
+              "ห่างผนัง/ประตู >= 1.00 ม., ระหว่างหม้อแปลง >= 0.60 ม., เหนือหม้อแปลง >= 0.60 ม.",
+              "ห่างผนัง/ประตู >= 0.60 ม., ระหว่างหม้อแปลง >= 1.00 ม., เหนือหม้อแปลง >= 1.00 ม.",
+              "ห่างผนัง/ประตู >= 1.50 ม., ระหว่างหม้อแปลง >= 0.90 ม., เหนือหม้อแปลง >= 0.50 ม.",
+              "ห่างผนัง/ประตู >= 0.90 ม., ระหว่างหม้อแปลง >= 0.50 ม., เหนือหม้อแปลง >= 0.30 ม."
+            ],
+            correctIndex: 0,
+            hint: "ระยะห่างถึงผนังหรือประตูต้องกว้างสุด (1 เมตร) ส่วนระยะระหว่างหม้อแปลงและด้านบนเท่ากันคือ 60 เซนติเมตร",
+            explanation: "ตาม มยผ. 4501-51 ระยะห่างระหว่างหม้อแปลงกับผนังหรือประตูห้องหม้อแปลงต้องไม่น้อยกว่า 1.00 เมตร ระยะห่างระหว่างหม้อแปลงต้องไม่น้อยกว่า 0.60 เมตร และที่ว่างเหนือหม้อแปลงไม่น้อยกว่า 0.60 เมตร"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "อาคารแห่งหนึ่งมีโหลดรวม 890 kW ที่ Power Factor 0.9 หากใช้เกณฑ์ของ กฟน./กฟภ. ที่กำหนดให้ขนาดหม้อแปลง >= 1.25 เท่าของ Running Load ขนาดหม้อแปลงขั้นต่ำที่คำนวณได้คือเท่าใด และควรเลือกติดตั้งอย่างไรสำหรับอาคารสาธารณะ?",
+            options: [
+              "คำนวณได้ 989 kVA ควรเลือก 1 x 1,000 kVA",
+              "คำนวณได้ 1,112.5 kVA ควรเลือก 1 x 1,250 kVA",
+              "คำนวณได้ 1,236 kVA ควรเลือก 2 x 1,000 kVA (N+1 redundancy)",
+              "คำนวณได้ 1,500 kVA ควรเลือก 2 x 800 kVA"
+            ],
+            correctIndex: 2,
+            hint: "ขั้นแรกหา kVA = 890 / 0.9 = 989 kVA จากนั้นคูณ Safety factor 1.25 จะได้ประมาณ 1,236 kVA",
+            explanation: "S = 890 / 0.9 = 989 kVA เมื่อคูณ Safety factor 1.25 จะได้ 989 x 1.25 = 1,236 kVA สำหรับอาคารสาธารณะแนะนำให้ใช้หม้อแปลง 2 ลูกแบบ N+1 redundancy ขนาด 2 x 1,000 kVA"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ในระบบไฟฟ้าของโรงพยาบาล เมื่อออกแบบโดยคำนึงถึงหลักการแบ่งโหลดเป็น Critical และ Non-critical โหลดใดต่อไปนี้จัดเป็น 'Non-critical Load' ที่สามารถตัดออกได้เมื่อหม้อแปลงเสีย 1 ลูก?",
+            options: [
+              "ระบบแก๊สทางการแพทย์ (Medical Gas) และห้อง ICU",
+              "Data Center และลิฟต์ขนผู้ป่วย",
+              "ระบบปรับอากาศทั่วไป (Air Conditioning ทั่วไป) และป้ายโฆษณา",
+              "ห้องผ่าตัด (Operating Room)"
+            ],
+            correctIndex: 2,
+            hint: "โหลดที่ไม่ได้ส่งผลต่อชีวิตผู้ป่วยโดยตรงขณะผ่าตัดหรือรักษาวิกฤต",
+            explanation: "ห้องผ่าตัด, ICU, ระบบแก๊สทางการแพทย์, Data Center และลิฟต์ขนผู้ป่วย ล้วนเป็น Critical Load ส่วน Air Conditioning ทั่วไปและป้ายโฆษณาเป็น Non-critical Load"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ในการออกแบบแผงย่อยประจำชั้น (เช่น ชั้นที่ 10 ของอาคารสำนักงาน) แนวคิดการแยกวงจร (Separation of Circuits) กำหนดให้แยกแผงจ่ายไฟอย่างไร?",
+            options: [
+              "รวมโหลดทั้งหมดไว้ในตู้เดียว (LP-10) แต่แยกเบรกเกอร์คนละแถว",
+              "แยกเป็นตู้ LP-N10 สำหรับโหลดปกติ และตู้ LP-LS10 สำหรับโหลดช่วยชีวิต (เดินสายทนไฟ)",
+              "แยกตามเฟส A, B สำหรับโหลดปกติ และเฟส C สำหรับโหลดช่วยชีวิต",
+              "ต่อโหลดช่วยชีวิตพ่วงจากเบรกเกอร์แสงสว่างปกติเพื่อประหยัดสาย"
+            ],
+            correctIndex: 1,
+            hint: "N = Normal Load, LS = Life Safety Load ซึ่งต้องแยกตู้ออกจากกันอย่างชัดเจน",
+            explanation: "ตามหลัก Separation of Circuits ต้องแยกแผงย่อยเป็น LP-N10 (Load Panel for Normal Load สำหรับไฟ/ปลั๊กปกติ) และ LP-LS10 (Load Panel for Life Safety Load ซึ่งใช้สายทนไฟ)"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "แผงสวิตช์บอร์ดแรงต่ำ (LV Switchboard) ที่วางชิดผนังด้านหลัง (ต้องการพื้นที่ทำงานเฉพาะด้านหน้าเท่านั้น) หากตัวตู้ยาว 1.2 m ลึก 0.8 m สูง 2.0 m และต้องการพื้นที่ทำงานด้านหน้า 0.9 m เว้นด้านข้างด้านละ 0.9 m จะใช้ขนาดห้อง (กว้าง x ลึก x สูง) ตามตัวอย่างในเอกสารเท่าใด?",
+            options: [
+              "3.0 m x 1.7 m x 2.9 m",
+              "3.0 m x 2.6 m x 2.9 m",
+              "2.1 m x 1.7 m x 2.0 m",
+              "3.9 m x 2.6 m x 3.0 m"
+            ],
+            correctIndex: 0,
+            hint: "ความกว้างห้อง = 0.9 + 1.2 + 0.9 = 3.0 m, ความลึกห้อง = 0.8 (ตู้) + 0.9 (หน้าตู้) = 1.7 m, ความสูง = 2.0 + 0.9 = 2.9 m",
+            explanation: "เมื่อวางตู้ชิดผนังด้านหลัง ลดความลึกด้านหลังออกไป 0.9 m ทำให้ความลึกเหลือ 0.8 + 0.9 = 1.7 m ด้านกว้าง = 0.9 + 1.2 + 0.9 = 3.0 m และความสูง = 2.9 m รวมขนาดห้อง 3.0 m x 1.7 m x 2.9 m"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ข้อกำหนดเกี่ยวกับการติดตั้งอุปกรณ์ปลดสับ (สวิตช์หรือเบรกเกอร์) ในวงจรไฟฟ้าช่วยชีวิตระบุไว้อย่างไร?",
+            options: [
+              "ต้องติดตั้งสวิตช์ตัดตอนไว้ที่หน้าห้องโถงทุกชั้นเพื่อให้เจ้าหน้าที่ดับเพลิงสับลงได้ง่าย",
+              "ห้ามติดตั้งสวิตช์หรืออุปกรณ์ปลดสับใด ๆ ระหว่างสวิตช์ประธานและแผงควบคุมของวงจรระบบช่วยชีวิต",
+              "ให้ควบคุมการเปิด-ปิดผ่านระบบอัตโนมัติของวงจรไฟฟ้าปกติ",
+              "อนุญาตให้ใช้สวิตช์ร่วมกับระบบปรับอากาศได้หากมีป้ายเตือนติดไว้"
+            ],
+            correctIndex: 1,
+            hint: "เพื่อป้องกันไม่ให้มีใครเผลอไปปิดสวิตช์ตัดไฟที่จ่ายให้ระบบช่วยชีวิตขณะเกิดเหตุฉุกเฉิน",
+            explanation: "มาตรฐานกำหนดชัดเจนว่า ห้ามติดตั้งสวิตช์หรืออุปกรณ์ปลดสับใด ๆ ระหว่างสวิตช์ประธานและแผงควบคุมของวงจรระบบเครื่องช่วยชีวิต และต้องไม่ถูกควบคุมจากอุปกรณ์ในวงจรปกติ"
+          },
+
+          // --- หมวด 2: สายทนไฟและวงจรไฟฟ้าช่วยชีวิต (6 ข้อ) ---
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "ตามตารางเปรียบเทียบคุณสมบัติสายทนไฟ ระบบในกลุ่ม 'ระบบที่ต้องการความปลอดภัยสูง [A]' ได้แก่ระบบใดบ้าง?",
+            options: [
+              "ระบบอัดอากาศบันไดหนีไฟ และ ระบบลิฟต์ผจญเพลิง",
+              "ระบบจ่ายไฟฟ้าฉุกเฉิน และ ระบบสัญญาณเตือนอัคคีภัย",
+              "ระบบเครื่องสูบน้ำดับเพลิง และ ระบบดูดควัน",
+              "ระบบไฟฟ้าแสงสว่างฉุกเฉิน และ ระบบสื่อสารฉุกเฉิน"
+            ],
+            correctIndex: 1,
+            hint: "มีเพียง 2 ระบบเท่านั้นที่จัดอยู่ในกลุ่ม [A] (ความปลอดภัยสูง) ส่วนอีก 6 ระบบอยู่ในกลุ่ม [B] (ความปลอดภัยสูงมาก)",
+            explanation: "วงจรไฟฟ้าช่วยชีวิตแบ่งเป็น [A] ระบบที่ต้องการความปลอดภัยสูง ได้แก่ (1) ระบบจ่ายไฟฟ้าฉุกเฉิน และ (2) ระบบสัญญาณเตือนอัคคีภัย ส่วนที่เหลืออีก 6 ระบบอยู่ในกลุ่ม [B]"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "สายไฟฟ้าทนไฟที่นำมาใช้กับ 'ระบบอัดอากาศสำหรับบันไดหนีไฟ' และ 'ระบบดูดและระบายควัน' ต้องมีมาตรฐานการทนไฟระดับใด?",
+            options: [
+              "BS 6387 category AWX เท่านั้น",
+              "BS 6387 category CWZ หรือสายเคเบิลเอ็มไอ (MI cables)",
+              "IEC 60332-1 (ต้านเปลวเพลิงทั่วไป)",
+              "มอก. 11-2553 ชนิด NYY เดินในท่อ PVC"
+            ],
+            correctIndex: 1,
+            hint: "ระบบเหล่านี้จัดอยู่ในกลุ่ม [B] ที่ต้องทำงานต่อเนื่องแม้โดนน้ำดับเพลิงและแรงกระแทก",
+            explanation: "ระบบอัดอากาศบันไดหนีไฟ ระบบดูดและระบายควัน ระบบเครื่องสูบน้ำดับเพลิง ระบบสื่อสารฉุกเฉิน และลิฟต์ผจญเพลิง ต้องใช้สายทนไฟตามมาตรฐาน BS 6387 ในระดับชั้น CWZ หรือเป็นสายเคเบิล MI"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "หากเลือกใช้สายทนไฟตามมาตรฐาน IEC 60331 สำหรับระบบสัญญาณเตือนอัคคีภัย จะต้องผ่านการทดสอบมาตรฐานใดเพิ่มเติมอีก 2 รายการ?",
+            options: [
+              "IEC 60754-2 (การปล่อยกรด) และ IEC 61034-2 (การปล่อยควัน)",
+              "IEC 60529 (IP Code) และ IEC 60947-2 (Circuit Breaker)",
+              "IEC 60044-1 (CT) และ IEC 60044-2 (VT)",
+              "IEC 62271-1 (Switchgear) และ IEC 60364 (Low Voltage)"
+            ],
+            correctIndex: 0,
+            hint: "นอกจากสายไม่ลัดวงจรเมื่อโดนไฟ (IEC 60331) แล้ว ต้องไม่ปล่อยก๊าซกรดและควันดำทึบออกมาทำอันตรายผู้หนีไฟ",
+            explanation: "ตามมาตรฐานการติดตั้งทางไฟฟ้า สายทนไฟกลุ่ม AWX หรือที่ผ่านมาตรฐาน IEC 60331 ต้องผ่าน IEC 60754-2 (การปล่อยก๊าซกรดฯ) และ IEC 61034-2 (การปล่อยควัน) ร่วมด้วย"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "ข้อกำหนดเฉพาะของ 'มอเตอร์สูบน้ำดับเพลิง (Fire Pump Motor)' เกี่ยวกับการป้องกันกระแสเกินและการตัดวงจรเมื่ออุณหภูมิสูงเกินคือข้อใด?",
+            options: [
+              "ต้องติดตั้ง Overload Relay เพื่อตัดวงจรทันทีที่มอเตอร์ร้อนเกินพิกัด",
+              "ห้ามติดตั้งอุปกรณ์ป้องกันกระแสเกินใด ๆ ระหว่างสวิตช์ประธานและแผงควบคุม และห้ามติดตั้งอุปกรณ์ปลดวงจรเมื่อมอเตอร์มีอุณหภูมิสูงเกิน",
+              "ต้องตั้งค่าเบรกเกอร์ให้ตัดวงจรภายใน 5 วินาทีเมื่อเกิดกระแสล็อกโรเตอร์",
+              "ให้ใช้สายไฟชนิด THW เดินลอยในห้องปั๊มน้ำได้"
+            ],
+            correctIndex: 1,
+            hint: "ขณะไฟไหม้ ปั๊มดับเพลิงต้องทำงานจนวินาทีสุดท้าย ยอมให้มอเตอร์พังได้แต่ห้ามตัดไฟกลางคัน",
+            explanation: "ข้อกำหนดเฉพาะมอเตอร์สูบน้ำดับเพลิง: ห้ามติดตั้งอุปกรณ์ป้องกันกระแสเกินใด ๆ ระหว่างสวิตช์ประธานและแผงควบคุม ห้ามติดตั้งอุปกรณ์ตรวจจับและปลดวงจรเมื่อมอเตอร์มีอุณหภูมิสูงเกิน และต้องรับภาระกระแสล็อกโรเตอร์ได้โดยไม่มีข้อจำกัด"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "สถานที่ใดต่อไปนี้ ที่กฎหมายกำหนดให้ต้องจัดเตรียมวงจรไฟฟ้าช่วยชีวิตและติดตั้งด้วยสายทนไฟ?",
+            options: [
+              "บ้านพักอาศัย 2 ชั้น พื้นที่ 250 ตารางเมตร",
+              "อาคารสำนักงานสูง 15 เมตร พื้นที่รวม 3,000 ตารางเมตร",
+              "โรงมหรสพ สถานบริการ และโรงแรม",
+              "โกดังเก็บสินค้าชั้นเดียว พื้นที่ 1,500 ตารางเมตร ไม่มีคนพักอาศัย"
+            ],
+            correctIndex: 2,
+            hint: "สถานที่สาธารณะที่มีผู้คนจำนวนมากพักค้างแรมหรือรวมตัวกันในที่ปิด",
+            explanation: "อาคารที่กำหนดให้ต้องมีวงจรไฟฟ้าช่วยชีวิตและสายทนไฟ ได้แก่ อาคารสูง (>= 23 ม.), อาคารขนาดใหญ่พิเศษ (>= 10,000 ตร.ม.) และอาคารหรือสถานที่ที่กฎหมายกำหนด เช่น โรงมหรสพ สถานบริการ โรงแรม"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "ในกรณีที่ใช้ลิฟต์โดยสารปกติทำหน้าที่เป็น 'ลิฟต์ผจญเพลิง' ในภาวะฉุกเฉิน การควบคุมวงจรไฟฟ้าต้องออกแบบอย่างไร?",
+            options: [
+              "ให้รปภ. เดินไปสับคัตเอาต์หลักของอาคารลงก่อนแล้วค่อยใช้ลิฟต์",
+              "ต้องควบคุมผ่านสวิตช์ที่แยกจากวงจรปกติ เพื่อให้ทำหน้าที่ได้ในสภาวะฉุกเฉิน",
+              "ใช้แหล่งจ่ายไฟจากหม้อแปลงหลักของอาคารเพียงอย่างเดียว",
+              "ใช้สายไฟธรรมดาเดินในปล่องลิฟต์ได้เพราะปล่องลิฟต์ทำจากคอนกรีต"
+            ],
+            correctIndex: 1,
+            hint: "สวิตช์ควบคุมของลิฟต์ผจญเพลิงต้องเป็นอิสระจากระบบปกติ",
+            explanation: "ลิฟต์ที่ใช้งานปกติและในกรณีที่ใช้เป็นลิฟต์ผจญเพลิง ต้องควบคุมผ่านสวิตช์ที่แยกจากวงจรปกติ ให้ทำหน้าที่ได้ในสภาวะฉุกเฉิน และใช้สายทนไฟระดับ CWZ"
+          },
+
+          // --- หมวด 3: ระบบแจ้งเหตุเพลิงไหม้ Fire Alarm (5 ข้อ) ---
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "ชั้นสำนักงานแห่งหนึ่งมีพื้นที่โล่ง 1,200 ตารางเมตร เพดานเรียบไม่มีสิ่งกีดขวาง หากใช้ Smoke Detector ที่มีพื้นที่ครอบคลุมตัวละ 56.25 ตารางเมตร จะต้องติดตั้งอย่างน้อยกี่ตัว?",
+            options: [
+              "20 ตัว",
+              "21 ตัว",
+              "22 ตัว",
+              "24 ตัว"
+            ],
+            correctIndex: 2,
+            hint: "คำนวณ N = 1,200 / 56.25 = 21.33 แล้วต้องปัดเศษขึ้นเสมอ",
+            explanation: "N = 1,200 / 56.25 = 21.33 ตัว เนื่องจากเป็นอุปกรณ์ตรวจจับความปลอดภัยจึงต้องปัดเศษขึ้นเป็นจำนวนเต็มเสมอ คำตอบคือ 22 ตัว"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "เหตุใดมาตรฐานจึงแนะนำให้ติดตั้งอุปกรณ์ส่งสัญญาณเตือนภัย (Sounder/Horn) 'ไว้ภายในห้องนอน' แทนที่จะติดตั้งไว้เฉพาะที่โถงทางเดินด้านนอก?",
+            options: [
+              "เพราะเดินสายไฟได้สั้นกว่าและประหยัดค่าติดตั้ง",
+              "เพราะประตูทั่วไปลดทอนเสียงได้อย่างน้อย 20 dB(A) และประตูหนีไฟลดได้ถึง 30 dB(A) ทำให้เสียงจากทางเดินอาจดังไม่ถึง 75 dB(A) ที่หัวเตียง",
+              "เพราะโถงทางเดินห้ามติดตั้งอุปกรณ์ที่มีเสียงดังเกิน 50 dB(A)",
+              "เพราะอุปกรณ์แจ้งเตือนไม่สามารถทำงานร่วมกับควันไฟที่โถงทางเดินได้"
+            ],
+            correctIndex: 1,
+            hint: "บานประตูห้องพักและประตูทนไฟเป็นตัวกั้นเสียงชั้นดี ทำให้เสียงจากข้างนอกทะลุเข้าไปเบาลง 20-30 dB(A)",
+            explanation: "ประตูทั่วไปลดทอนความดังของเสียงลงอย่างน้อย 20 dB(A) ขณะที่ประตูหนีไฟลดลงได้ถึง 30 dB(A) เพื่อให้มั่นใจว่าความดังที่หัวเตียงถึง 75 dB(A) จึงควรติดตั้งเครื่องให้สัญญาณเตือนไว้ภายในห้อง"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "หากต้องการติดตั้งระบบตรวจจับควันในโถงอาคารสูง (Atrium) หรือโรงงานที่มีความสูงเพดาน 20 เมตร ควรเลือกใช้ตัวตรวจจับชนิดใดจึงจะเหมาะสมตามตารางขีดจำกัดความสูงเพดาน?",
+            options: [
+              "Heat detector - class A",
+              "Point-type smoke detector",
+              "Optical beam detector",
+              "Carbon monoxide detector"
+            ],
+            correctIndex: 2,
+            hint: "Point smoke detector ใช้ได้สูงสุดแค่ 10.5 - 12.5 ม. แต่ชนิดลำแสง (Beam) ใช้ได้สูงถึง 25.0 ม.",
+            explanation: "Optical beam detector สามารถติดตั้งที่ความสูงเพดานได้สูงสุดถึง 25.0 เมตร จึงเหมาะกับโถงสูง 20 เมตร ในขณะที่ Point smoke detector และ CO detector จำกัดที่ 10.5 เมตร (สูงสุด 12.5 เมตร)"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "ห้องเซิร์ฟเวอร์ (Server Room) ขนาดกว้าง 1.96 เมตร ยาว 3.23 เมตร (พื้นที่ 6.31 ตร.ม.) ต้องใช้หัวตรวจจับควันจำนวนกี่จุด และมีข้อควรระวังในการเลือกตำแหน่งติดตั้งอย่างไร?",
+            options: [
+              "ใช้ 1 จุด โดยต้องหลีกเลี่ยงลมจ่ายตรงจากเครื่องปรับอากาศ และตรวจสอบตู้เซิร์ฟเวอร์หรือฝ้าที่แบ่งกั้นการไหลของควัน",
+              "ใช้ 2 จุด โดยติดชิดช่องลมเย็นของเครื่องปรับอากาศเพื่อให้ตรวจจับได้เร็วขึ้น",
+              "ใช้ 1 จุด โดยติดไว้ใต้พื้นยก (Raised floor) เท่านั้น",
+              "ไม่ต้องติดตั้งหัวตรวจจับควันในห้องเซิร์ฟเวอร์เพราะไม่มีคนทำงานประจำ"
+            ],
+            correctIndex: 0,
+            hint: "รัศมีครอบคลุมถึงมุมห้อง (1.89 ม.) น้อยกว่าระยะมาตรฐานมาก จึงใช้ 1 จุด แต่ต้องระวังลมแอร์เป่าควัน",
+            explanation: "พื้นที่ 6.31 ตร.ม. ใช้หัวตรวจจับควัน 1 จุดเพียงพอ แต่ตำแหน่งติดตั้งจริงต้องหลีกเลี่ยงลมจ่ายตรงจากเครื่องปรับอากาศ และตรวจสอบว่าตู้เซิร์ฟเวอร์สูงจนแบ่งกั้นการไหลของควันหรือไม่"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "ตัวตรวจจับควันแบบดูดอากาศความไวสูงมาก (Aspiration - very high sensitivity) สามารถติดตั้งบนเพดานที่มีความสูงสูงสุดได้กี่เมตร (รวมกรณีอนุโลม up to 10%)?",
+            options: [
+              "สูงสุด 10.5 เมตร (อนุโลม 12.5 เมตร)",
+              "สูงสุด 12.0 เมตร (อนุโลม 14.0 เมตร)",
+              "สูงสุด 15.0 เมตร (อนุโลม 18.0 เมตร)",
+              "สูงสุด 25.0 เมตร (อนุโลม 25.0 เมตร)"
+            ],
+            correctIndex: 2,
+            hint: "เรียงลำดับความสูงของ Aspiration: Normal (10.5/12.5), Enhanced (12.0/14.0), Very high (15.0/18.0)",
+            explanation: "ตามตาราง Limits of ceiling heights: Aspiration - very high sensitivity มีความสูงเพดานสูงสุด 15.0 เมตร และกรณีอนุโลม (up to 10%) ได้ถึง 18.0 เมตร"
+          },
+
+          // --- หมวด 4: Substation และระบบแรงสูง/การต่อลงดิน (3 ข้อ) ---
+          {
+            topic: "Substation และระบบแรงสูง/การต่อลงดิน",
+            question: "ก๊าซฉนวนทางเลือก 'g3' (Green Gas for Grid ของ GE Vernova) ที่ใช้ทดแทน SF6 ใน GIS มีส่วนประกอบหลักคือสารใด และมีค่า GWP ประมาณเท่าใด?",
+            options: [
+              "C4F7N + CO2 + O2 มีค่า GWP ประมาณ 500",
+              "N2 + O2 (Clean Air) มีค่า GWP เท่ากับ 0",
+              "C5F10O บริสุทธิ์ มีค่า GWP น้อยกว่า 1",
+              "SF6 + N2 มีค่า GWP ประมาณ 12,000"
+            ],
+            correctIndex: 0,
+            hint: "เป็นการผสมสาร Fluoronitrile (C4F7N) เข้ากับคาร์บอนไดออกไซด์และออกซิเจน เพื่อลดจุดเดือดให้ต่ำกว่า -25 °C",
+            explanation: "ก๊าซผสม g3 ประกอบด้วย C4F7N + CO2 + O2 มีค่า GWP ประมาณ 500 (ลดลงจาก SF6 กว่า 98%) และมีความสมดุลทั้งด้านฉนวนไฟฟ้าและการใช้งานเชิงพาณิชย์"
+          },
+          {
+            topic: "Substation และระบบแรงสูง/การต่อลงดิน",
+            question: "พิกัดของหม้อแปลงวัดกระแสสำหรับระบบป้องกัน (Protection CT) ที่ระบุว่า '5P10' มีความหมายว่าอย่างไร?",
+            options: [
+              "ความคลาดเคลื่อนไม่เกิน 5% ที่กระแส 10 เท่าของกระแสพิกัด",
+              "ความคลาดเคลื่อนไม่เกิน 10% ที่กระแส 5 เท่าของกระแสพิกัด",
+              "ทนกระแสลัดวงจรได้ 5 kA เป็นเวลา 10 วินาที",
+              "มีขดลวดทุติยภูมิ 5 ชุด พิกัดกระแส 10 A"
+            ],
+            correctIndex: 0,
+            hint: "ตัวเลขหน้าตัว P คือเปอร์เซ็นต์ Composite Error สูงสุด ส่วนตัวเลขหลังตัว P คือจำนวนเท่าของกระแสพิกัด (Accuracy Limit Factor)",
+            explanation: "5P10 หมายถึง CT สำหรับงานป้องกัน (P) ที่มีค่าความคลาดเคลื่อนรวม (Composite error) ไม่เกิน 5% เมื่อมีกระแสไหลสูงถึง 10 เท่าของกระแสพิกัด"
+          },
+          {
+            topic: "Substation และระบบแรงสูง/การต่อลงดิน",
+            question: "สวิตช์ใบมีดตัดตอน (Disconnecting Switch - DS) ในระบบ GIS โดยทั่วไปออกแบบมาให้ทำงานในสภาวะใด แต่ต้องมีขีดความสามารถพิเศษในการตัดกระแสชนิดใดได้?",
+            options: [
+              "ทำงานขณะมีโหลดเต็มพิกัด และตัดกระแสลัดวงจรได้",
+              "ทำงานขณะไม่มีกระแสไฟ (No-load) แต่ต้องสามารถตัดตอนกระแส line-charging ที่เกิดจากค่าความจุ (capacitance) ของบัสบาร์และสายส่งได้",
+              "ทำงานอัตโนมัติเมื่อเกิดฟ้าผ่าเท่านั้น",
+              "ทำหน้าที่ควบคุมแรงดันไฟฟ้าให้คงที่"
+            ],
+            correctIndex: 1,
+            hint: "DS ไม่ใช่ Circuit Breaker จึงห้ามสับหรือปลดขณะมีกระแสโหลดไหล แต่ในบัสบาร์ GIS มีค่า C สูงทำให้มีกระแสประจุไหลอยู่",
+            explanation: "Disconnecting switch เป็นชนิดที่ทำงานขณะไม่มีกระแสไฟ แต่ต้องสามารถตัดตอนกระแส line-charging ที่เกิดจากค่าความจุ (capacitance) ของบัสบาร์และสายส่งได้ด้วย"
+          }
+        ]
+      },
+
+      // =========================================================================
+      // ชุดที่ 3: ระดับยาก (20 ข้อ)
+      // =========================================================================
+      hard: {
+        title: "ชุดที่ 3: ระดับยาก — โจทย์คำนวณเชิงลึก การวิเคราะห์ระบบซับซ้อน และมาตรฐานเฉพาะทาง",
+        badgeText: "ระดับยาก (คำนวณเชิงลึก & วิเคราะห์ระบบ)",
+        badgeClass: "bg-rose-100 text-rose-800",
+        questions: [
+          // --- หมวด 1: อาคารสูงและระบบไฟฟ้าช่วยชีวิต (6 ข้อ) ---
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "โหลดที่ต้องจ่ายไฟต่อเนื่องด้วยแบตเตอรี่สำรองประกอบด้วย Emergency lighting 1.0 kW, Exit signs 0.2 kW และ Fire alarm/PA 0.5 kW (รวม 1.7 kW) หากต้องการสำรองไฟ 90 นาที โดยกำหนดประสิทธิภาพอินเวอร์เตอร์ 90%, Usable fraction 80% และความจุปลายอายุ (End-of-life capacity) 80% จะต้องเลือกขนาดแบตเตอรี่อย่างน้อยกี่ kWh?",
+            options: [
+              "2.55 kWh",
+              "3.54 kWh",
+              "4.43 kWh",
+              "5.10 kWh"
+            ],
+            correctIndex: 2,
+            hint: "หา E_load = 1.7 kW x 1.5 ชม. = 2.55 kWh จากนั้นหารด้วย (0.90 x 0.80 x 0.80)",
+            explanation: "E_load = 1.7 kW x (90/60 hr) = 2.55 kWh เมื่อคำนึงถึงตัวประกอบการลดทอนทั้งหมดจะได้ E_battery = 2.55 / (0.90 x 0.80 x 0.80) = 2.55 / 0.576 = 4.427 ≈ 4.43 kWh"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ชั้นที่ 10 ของอาคารสำนักงานแห่งหนึ่งมีพื้นที่ 1,000 ตร.ม. คำนวณโหลดปกติ (Normal Load) จากไฟส่องสว่าง 15 W/ตร.ม. และปลั๊กทั่วไป 20 W/ตร.ม. (Demand factor 40%) และมีโหลดช่วยชีวิต (Life Safety) ประกอบด้วย Emergency lighting 1 kW, Exit signs 0.2 kW, Smoke extraction fan 5.5 kW, Staircase pressurization fan 7.5 kW และ Fire alarm/PA 0.5 kW (pf = 0.9) ข้อใดสรุปค่าโหลดของชั้นนี้ได้ถูกต้อง?",
+            options: [
+              "โหลดปกติ = 23.0 kW, โหลดช่วยชีวิต = 14.7 kW (16.3 kVA)",
+              "โหลดปกติ = 35.0 kW, โหลดช่วยชีวิต = 14.7 kW (13.2 kVA)",
+              "โหลดปกติ = 23.0 kW, โหลดช่วยชีวิต = 13.0 kW (14.4 kVA)",
+              "โหลดปกติ = 15.0 kW, โหลดช่วยชีวิต = 16.3 kW (18.1 kVA)"
+            ],
+            correctIndex: 0,
+            hint: "Normal = (15 x 1000) + (20 x 1000 x 0.4) = 15 + 8 = 23 kW; Life Safety = 1 + 0.2 + 5.5 + 7.5 + 0.5 = 14.7 kW",
+            explanation: "โหลดปกติ: ไฟส่องสว่าง = 15 kW + ปลั๊ก (20 kW x 0.4) = 8 kW รวม 23 kW; โหลดช่วยชีวิต: 1 + 0.2 + 5.5 + 7.5 + 0.5 = 14.7 kW คิดเป็น S = 14.7 / 0.9 = 16.33 kVA"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "อาคารแห่งหนึ่งมีโหลดสูงสุด 1,200 kVA หากผู้ออกแบบเลือกใช้หม้อแปลงพิกัดจำหน่ายมาตรฐาน (22/0.4 kV) จำนวน 2 ลูก แบบ N+1 โดยเลือกขนาด 2 x 800 kVA กับอีกทางเลือกคือออกแบบตามเกณฑ์ N-1 จริงโดยเลือกขนาด 2 x 1,250 kVA ข้อแตกต่างสำคัญทางวิศวกรรมเมื่อหม้อแปลงเกิดขัดข้อง 1 ลูกคือข้อใด?",
+            options: [
+              "แบบ 2 x 800 kVA ยังสามารถจ่ายโหลดทั้งหมด 1,200 kVA ได้โดยไม่เกินพิกัด",
+              "แบบ 2 x 800 kVA จะเกิดสภาวะ Overload (1,200 kVA > 800 kVA) จึงต้องปลด Non-critical load ออกอย่างน้อย 400 kVA ในขณะที่ 2 x 1,250 kVA ยังจ่ายโหลดเต็ม 1,200 kVA ได้ต่อเนื่อง",
+              "แบบ 2 x 1,250 kVA ไม่สามารถขนานกันได้ในระบบ 22/0.4 kV",
+              "ไม่มีความแตกต่างกัน เพราะหม้อแปลงสามารถรับโหลดเกินได้ 150% ตลอดเวลา"
+            ],
+            correctIndex: 1,
+            hint: "เปรียบเทียบความสามารถในการจ่ายไฟของหม้อแปลง 1 ลูกที่เหลืออยู่ (800 kVA เทียบกับ 1,250 kVA) กับโหลดทั้งหมด 1,200 kVA",
+            explanation: "หากใช้ 2 x 800 kVA เมื่อเสีย 1 ลูกจะเหลือกำลังจ่ายเพียง 800 kVA ซึ่งไม่พอกับโหลด 1,200 kVA (ต้องทำ Load Shedding ตัด Non-critical load ออก) แต่ถ้าใช้ 2 x 1,250 kVA จะผ่านเกณฑ์ N-1 เต็มรูปแบบเพราะลูกเดียวรับ 1,200 kVA ได้ทันที"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ตามมาตรฐาน มยผ. 4501-51 ข้อ 3.5.1 รูปแบบการแยกภายในแผงสวิตช์ประธานแรงต่ำ (Form of Separation) แบ่งออกเป็น 5 รูปแบบ ได้แก่ รูปแบบ 1, รูปแบบ 2, รูปแบบ 3a, รูปแบบ 3b และรูปแบบ 4 โดย 'รูปแบบ 1' และ 'รูปแบบ 2' แตกต่างกันอย่างไร?",
+            options: [
+              "รูปแบบ 1 ไม่มีการแยกภายในเลย ส่วนรูปแบบ 2 มีการแยกแท่งตัวนำ (Busbars) ออกจากหน่วยมีหน้าที่ (Functional units)",
+              "รูปแบบ 1 แยกเฉพาะขั้วต่อสาย ส่วนรูปแบบ 2 แยกทุกส่วนออกจากกันทั้งหมด",
+              "รูปแบบ 1 ใช้กับระบบ 1 เฟส ส่วนรูปแบบ 2 ใช้กับระบบ 3 เฟส",
+              "รูปแบบ 1 มีฉนวนหุ้มบัสบาร์ ส่วนรูปแบบ 2 เป็นบัสบาร์เปลือย"
+            ],
+            correctIndex: 0,
+            hint: "Form 1 = No separation, Form 2 = Separation of busbars from functional units",
+            explanation: "ตาม มยผ. 4501-51 ข้อ 3.5.1.1 รูปแบบที่ 1 คือ ไม่มีการแยก และข้อ 3.5.1.2 รูปแบบที่ 2 คือ มีการแยกแท่งตัวนำ (Busbars) ออกจากหน่วยมีหน้าที่ (Functional units)"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ในการออกแบบ MDB สำหรับอาคารขนาดใหญ่ที่มีหม้อแปลงขนาดใหญ่ หากคำนวณกระแสลัดวงจรที่บัส MDB ได้ 28 kA จะสามารถเลือกใช้ Air Circuit Breaker (ACB) ที่มีพิกัดตัดกระแสลัดวงจร (Icu/Ics) ขนาด 25 kA หรือ 28 kA ได้หรือไม่ เพราะเหตุใด?",
+            options: [
+              "ได้ เพราะ 28 kA เท่ากับกระแสลัดวงจรที่คำนวณได้พอดี",
+              "ไม่ได้ เพราะมาตรฐาน วสท. กำหนดให้ MDB ต้องใช้ ACB rating ไม่น้อยกว่า 30 kA เสมอ",
+              "ได้ หากติดตั้งฟิวส์แรงต่ำอนุกรมไว้ด้านหลัง ACB",
+              "ไม่ได้ เพราะ MDB ต้องใช้ ACB rating ไม่น้อยกว่า 65 kA เท่านั้น"
+            ],
+            correctIndex: 1,
+            hint: "ตรวจสอบเกณฑ์ขั้นต่ำของ ACB rating บนตู้ MDB ตามข้อกำหนด วสท.",
+            explanation: "ข้อกำหนดตาม วสท. ระบุชัดเจนว่า MDB ต้องใช้ ACB rating >= 30 kA ดังนั้นแม้คำนวณได้ 28 kA ก็ต้องเลือกใช้ ACB ขนาดไม่ต่ำกว่า 30 kA"
+          },
+          {
+            topic: "อาคารสูงและระบบไฟฟ้าช่วยชีวิต",
+            question: "ในการคำนวณออกแบบระบบไฟฟ้าสำรองฉุกเฉิน ข้อใดกล่าวถึงหลักการออกแบบแบตเตอรี่สำรองสำหรับระบบช่วยชีวิตได้ถูกต้องที่สุด?",
+            options: [
+              "ต้องรวมโหลดช่วยชีวิตทุกชนิดในอาคารมาต่อบน UPS ชุดเดียวทั้งหมดเพื่อความสะดวกในการบำรุงรักษา",
+              "ในการออกแบบจริงต้องแยกข้อกำหนดระยะเวลาสำรองและแบตเตอรี่ของแต่ละระบบ ไม่จำเป็นต้องรวมทั้งหมดบน UPS ชุดเดียว",
+              "ไม่ต้องคำนึงถึงค่าเสื่อมสภาพปลายอายุ (End-of-life capacity) ของแบตเตอรี่ในการคำนวณขนาด",
+              "ระยะเวลาสำรอง 90 นาทีเป็นค่าตายตัวสำหรับอุปกรณ์ทุกชนิดในอาคารสูง"
+            ],
+            correctIndex: 1,
+            hint: "แต่ละระบบ (เช่น Fire Alarm, Emergency Light, Server) มีมาตรฐานระยะเวลาสำรองไฟแตกต่างกัน",
+            explanation: "90 นาทีเป็นเพียงสมมติฐานตัวอย่างสำหรับคำนวณ ในการออกแบบจริงต้องแยกข้อกำหนดระยะเวลาสำรองและแบตเตอรี่ของแต่ละระบบ ไม่จำเป็นต้องรวมทั้งหมดบน UPS ชุดเดียว"
+          },
+
+          // --- หมวด 2: สายทนไฟและวงจรไฟฟ้าช่วยชีวิต (6 ข้อ) ---
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "ข้อกำหนดเกี่ยวกับการสตาร์ทและการทำงานของมอเตอร์สูบน้ำดับเพลิง (Fire Pump) รวมถึงการเฝ้าระวังในห้องควบคุมอาคาร ข้อใดถูกต้อง?",
+            options: [
+              "ห้องควบคุมอาคารต้องมีผู้ดูแลอยู่ตลอดเวลา 24 ชั่วโมง และมีแผงแสดงสถานะและสัญญาณแจ้งเตือน",
+              "แผงควบคุมมอเตอร์สูบน้ำดับเพลิงต้องติดตั้งแยกไว้คนละชั้นกับตัวปั๊มเพื่อป้องกันน้ำท่วม",
+              "สามารถใช้ระบบตัดวงจรอัตโนมัติเมื่อมอเตอร์เกิด Overload ได้หากแจ้งเตือนไปยังห้อง รปภ.",
+              "สายไฟที่จ่ายเข้าแผงควบคุมมอเตอร์สูบน้ำดับเพลิงใช้สายทนไฟระดับ AWX ก็เพียงพอ"
+            ],
+            correctIndex: 0,
+            hint: "แผงควบคุมต้องอยู่ในบริเวณเดียวกับมอเตอร์ในระยะที่มองเห็นได้ และห้องควบคุมต้องมีคนเฝ้า 24 ชม.",
+            explanation: "ข้อกำหนดเฉพาะมอเตอร์สูบน้ำดับเพลิง: แผงควบคุมต้องติดตั้งอยู่ในบริเวณเดียวกันกับมอเตอร์ในระยะที่มองเห็นได้ และต้องมีแผงแสดงสถานะและสัญญาณแจ้งเตือนในห้องควบคุมอาคารที่มีผู้ดูแลตลอด 24 ชั่วโมง"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "เหตุใดสายทนไฟที่ผ่านมาตรฐาน BS 6387 Category AWX จึง 'ไม่เพียงพอ' สำหรับนำไปใช้กับระบบเครื่องสูบน้ำดับเพลิงอัตโนมัติ (Sprinkler Pump) และระบบอัดอากาศบันไดหนีไฟ?",
+            options: [
+              "เพราะ AWX ทนแรงดันไฟฟ้าได้ไม่เกิน 230 V",
+              "เพราะ AWX ทดสอบการทนไฟที่อุณหภูมิต่ำกว่า CWZ และไม่ได้ผ่านการทดสอบการทนไฟร่วมกับน้ำดับเพลิงและแรงกระแทกทางกลในระดับสูงสุดแบบ CWZ",
+              "เพราะสาย AWX ไม่มีฉนวนหุ้มภายนอก",
+              "เพราะสาย AWX ใช้ได้เฉพาะในอุโมงค์ใต้ดินเท่านั้น"
+            ],
+            correctIndex: 1,
+            hint: "ระบบดับเพลิงและอัดอากาศจัดอยู่ในกลุ่ม [B] ความปลอดภัยสูงมาก ซึ่งเสี่ยงต่อการโดนน้ำฉีดและโครงสร้างถล่มกระแทก",
+            explanation: "มาตรฐาน วสท. แบ่งระดับความสำคัญชัดเจน: กลุ่ม [A] (จ่ายไฟฉุกเฉิน, สัญญาณเตือนอัคคีภัย) ใช้ AWX หรือ IEC 60331 ได้ แต่กลุ่ม [B] (ปั๊มดับเพลิง, อัดอากาศ, ดูดควัน, แสงสว่างฉุกเฉิน, ลิฟต์ผจญเพลิง, สื่อสารฉุกเฉิน) บังคับใช้ BS 6387 Category CWZ หรือสาย MI"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "ในการเดินสายไฟฟ้าของวงจรไฟฟ้าช่วยชีวิต ตู้ MDB และ EMDB สำหรับชั้นเหนือดิน (ตั้งแต่ชั้น 1 ขึ้นไป) หากเลือกใช้สายไฟฟ้าทนไฟที่มีเปลือกนอกไม่ใช่โลหะ การติดตั้งข้อใดผิดมาตรฐาน?",
+            options: [
+              "เดินร้อยในท่อโลหะหนา (RSC)",
+              "เดินร้อยในท่อโลหะหนาปานกลาง (IMC)",
+              "เดินร้อยในท่อโลหะบาง (EMT) เพื่อประหยัดพื้นที่ในช่องชาร์ป",
+              "ใช้สายเคเบิลเอ็มไอ (MI Cable) ที่เปลือกนอกเป็นโลหะทองแดง"
+            ],
+            correctIndex: 2,
+            hint: "ท่อ EMT มีผนังบาง ไม่สามารถป้องกันสายเคเบิลจากแรงกระแทกและเพลิงไหม้รุนแรงได้",
+            explanation: "สายไฟฟ้าที่เปลือกนอกไม่ใช่โลหะจะต้องเดินสายร้อยท่อโลหะหนา (RSC, RMC) หรือท่อโลหะหนาปานกลาง (IMC) เท่านั้น ห้ามใช้ท่อโลหะบาง (EMT) เด็ดขาด"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "การทดสอบสายทนไฟตามมาตรฐาน IEC 60332-3 (Category A, B, C) และ IEC 60332-1-2 ที่ระบุในคุณสมบัติสายทนไฟ PD fireTec คือการทดสอบสมบัติข้อใด?",
+            options: [
+              "การต้านเปลวเพลิง / ไม่ลามไฟ (Flame Retardant) ทั้งแบบเดินเดี่ยวและเดินเป็นกลุ่มบนราง",
+              "การทนแรงดันอิมพัลส์ฟ้าผ่า",
+              "การทนความชื้นใต้ดิน",
+              "ค่าความต้านทานตัวนำทองแดง"
+            ],
+            correctIndex: 0,
+            hint: "60332-1-2 ทดสอบการลามไฟของสายเส้นเดียว ส่วน 60332-3 ทดสอบการลามไฟเมื่อเดินสายมัดรวมกันหลายเส้นในแนวดิ่ง",
+            explanation: "IEC 60332-1-2 และ IEC 60332-3 เป็นมาตรฐานทดสอบการต้านเปลวเพลิง (Flame propagation / Flame retardant) เพื่อไม่ให้สายไฟเป็นชนวนนำเปลวไฟลุกลามไปยังชั้นอื่น"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "พิจารณาแหล่งจ่ายไฟฟ้าฉุกเฉินสำหรับวงจรไฟฟ้าช่วยชีวิต ข้อใดต่อไปนี้กล่าว 'ไม่ถูกต้อง' ตามมาตรฐานการติดตั้งทางไฟฟ้าฯ?",
+            options: [
+              "แหล่งจ่ายไฟฉุกเฉินอาจเป็นเครื่องกำเนิดไฟฟ้าสำรอง (Generator) หรือแบตเตอรี่ที่สำรองไฟได้ยาวนานเพียงพอ",
+              "จุดต่อสายและการจ่ายไฟฟ้าให้วงจรไฟฟ้าช่วยชีวิตต้องไม่ถูกควบคุมจากวงจรปกติ",
+              "สามารถต่อวงจรช่วยชีวิตพ่วงมาจากด้านหลังของเมนเบรกเกอร์โหลดปกติได้ หากมี ATS สับเปลี่ยน",
+              "ต้องมีการใช้สัญญาณแจ้งเตือนตามที่จำเป็นเมื่อระบบฉุกเฉินทำงานหรือขัดข้อง"
+            ],
+            correctIndex: 2,
+            hint: "หากต่อพ่วงด้านหลังเมนเบรกเกอร์ปกติ เวลาเจ้าหน้าที่ตัดไฟโหลดปกติเพื่อฉีดน้ำดับเพลิง ไฟช่วยชีวิตจะดับไปด้วย!",
+            explanation: "จุดต่อสายจ่ายไฟให้วงจรช่วยชีวิตต้องแยกอิสระจากวงจรปกติ (ต่อก่อนเมนเบรกเกอร์ปกติที่ตู้ MDB/EMDB) เพื่อที่ว่าเมื่อมีการตัดกระแสไฟฟ้าในวงจรปกติเพื่อฉีดน้ำดับเพลิง วงจรช่วยชีวิตจะยังคงทำงานได้"
+          },
+          {
+            topic: "สายทนไฟและวงจรไฟฟ้าช่วยชีวิต",
+            question: "ในอาคารเพื่อการสาธารณะใต้ผิวดิน (เช่น อุโมงค์รถไฟใต้ดิน) โหลดประเภทใดจัดอยู่ใน 'ประเภทที่ 1 ระบบที่ต้องการความปลอดภัยตามปกติ' ซึ่งไม่บังคับใช้สายทนไฟ?",
+            options: [
+              "ระบบพัดลมระบายควันในอุโมงค์",
+              "ระบบไฟฟ้าแสงสว่างฉุกเฉินและป้ายทางออก",
+              "ระบบเต้ารับทำความสะอาดทั่วไปและป้ายโฆษณาร้านค้าในสถานี",
+              "ระบบสัญญาณแจ้งเหตุเพลิงไหม้และระบบสื่อสารฉุกเฉิน"
+            ],
+            correctIndex: 2,
+            hint: "ประเภทที่ 1 คือโหลดใช้งานทั่วไปที่ไม่เกี่ยวกับความปลอดภัยในชีวิตขณะเกิดเหตุฉุกเฉิน",
+            explanation: "อาคารสาธารณะใต้ผิวดินแบ่งเป็น ประเภทที่ 1 (ความปลอดภัยตามปกติ เช่น ปลั๊กทั่วไป ป้ายร้านค้า), ประเภทที่ 2 (ความปลอดภัยสูง) และประเภทที่ 3 (ความปลอดภัยสูงมาก) โดยบังคับสายทนไฟเฉพาะประเภทที่ 2 และ 3"
+          },
+
+          // --- หมวด 3: ระบบแจ้งเหตุเพลิงไหม้ Fire Alarm (5 ข้อ) ---
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "ในการออกแบบติดตั้ง Optical Beam Detector บนหลังคาที่มีความลาดเอียง (Angle of roof) ซึ่งมาตรฐานอนุญาตให้เพิ่มระยะครอบคลุมได้ (Extra % allowed due to angle of roof) หัวตรวจจับลำแสง 1 ชุดสามารถครอบคลุมความกว้างได้ถึงเท่าใด?",
+            options: [
+              "7.5 เมตร",
+              "10.5 เมตร",
+              "17.5 เมตร",
+              "25.0 เมตร"
+            ],
+            correctIndex: 2,
+            hint: "ดูจากรูปประกอบ Siting of beam detectors: One beam detector covers 17.5m using extra % allowed due to angle of roof",
+            explanation: "ตามเกณฑ์การวางตำแหน่ง Beam detector เมื่อคำนวณร่วมกับเปอร์เซ็นต์ส่วนเพิ่มจากความลาดเอียงของหลังคา Optical beam detector 1 ชุดครอบคลุมระยะได้ 17.5 เมตร"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "ในการตรวจวัดระดับความดังของเสียงแจ้งเหตุเพลิงไหม้ (Sound Pressure Level) ในพื้นที่สำนักงานทั่วไป เกณฑ์มาตรฐานกำหนดความดังขั้นต่ำไว้ที่ 65 dB(A) แต่ในกรณีใดบ้างที่อนุโลมให้ลดลงเหลือ 60 dB(A) หรือไม่ต้องวัดค่า?",
+            options: [
+              "อนุโลม 60 dB(A) ในจุดเฉพาะที่มีขอบเขตจำกัด (Specific point of limited extent) และไม่ต้องวัดในพื้นที่แถบ 500 mm จากขอบผนัง",
+              "อนุโลม 60 dB(A) ในห้องนอนทั้งหมด และไม่ต้องวัดในโถงบันไดหนีไฟ",
+              "อนุโลม 60 dB(A) เฉพาะในห้องเครื่องกำเนิดไฟฟ้า",
+              "ไม่อนุโลมให้ต่ำกว่า 65 dB(A) ในทุกตารางนิ้วของอาคาร"
+            ],
+            correctIndex: 0,
+            hint: "ดูแผนผังระดับเสียง: จุดเฉพาะพื้นที่จำกัดยอมรับได้ที่ 60 dB(A) และบริเวณขอบผนังเข้ามา 500 mm ไม่ต้องวัด",
+            explanation: "ตามมาตรฐานการวัดระดับเสียงแจ้งเตือน ความดังทั่วไปต้อง >= 65 dB(A) แต่จุดเฉพาะที่มีขอบเขตจำกัด (Specific point of limited extent) อาจเป็น 60 dB(A) ได้ และพื้นที่แรเงาระยะ 500 mm จากขอบเขตผนัง (Boundary) ไม่จำเป็นต้องตรวจวัด"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "หากติดตั้ง Smoke Detector ในห้องที่มีชั้นวางของ (Storage Racks) หรือสิ่งกีดขวางบนเพดาน (เช่น คาน) ต้องเว้นระยะห่างด้านข้าง (D) จากสิ่งกีดขวางหรือผนังอย่างน้อยเท่าใด และชั้นวางของต้องอยู่ต่ำกว่าหัวตรวจจับอย่างน้อยเท่าใด?",
+            options: [
+              "D > 100 mm และต่ำกว่าหัวตรวจจับอย่างน้อย 200 mm",
+              "D > 250 mm (หรือ 500 mm min จากผนัง/สิ่งกีดขวาง) และมีที่ว่างโล่งใต้หัวตรวจจับอย่างน้อย 500 mm",
+              "D > 1,000 mm และต่ำกว่าหัวตรวจจับอย่างน้อย 1,500 mm",
+              "สามารถติดชิดคานหรือวางของชิดใต้หัวตรวจจับได้ทันที"
+            ],
+            correctIndex: 1,
+            hint: "ระยะห่างข้างผนัง/สิ่งกีดขวางต้องมากกว่า 250-500 mm และระยะห่างด้านบนของชั้นวางของถึงหัวตรวจจับต้องมีที่ว่าง 500 mm",
+            explanation: "ตามแผนภาพ Limits of siting sensors near obstacles or walls ต้องมีระยะห่างด้านข้างจากสิ่งกีดขวาง/ผนังตามเกณฑ์ (D > 250 mm / 500 mm min) และต้องมีพื้นที่ว่างโล่งใต้ตัวตรวจจับไม่น้อยกว่า 500 mm เหนือชั้นวางของ"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "ห้องขนาดเล็กห้องหนึ่งมีระยะทแยงมุมจากกึ่งกลางห้องไปยังมุมห้อง (r_max) เท่ากับ 2.45 เมตร และมีเพดานเรียบไม่มีสิ่งกีดขวาง เหตุใดจึงสรุปได้ว่าใช้ Smoke Detector เพียง 1 จุดก็เพียงพอ?",
+            options: [
+              "เพราะระยะจากกึ่งกลางถึงมุมห้อง (2.45 ม.) น้อยกว่าระยะครอบคลุมมาตรฐาน 7.5 เมตร",
+              "เพราะห้องที่มีพื้นที่น้อยกว่า 100 ตร.ม. กฎหมายบังคับให้ติดได้ไม่เกิน 1 จุด",
+              "เพราะหัวตรวจจับควัน 1 จุดสามารถครอบคลุมรัศมีได้ไกลถึง 25 เมตร",
+              "เพราะห้องขนาดเล็กไม่จำเป็นต้องคำนวณระยะห่าง"
+            ],
+            correctIndex: 0,
+            hint: "เปรียบเทียบระยะไกลสุดถึงมุมห้อง (2.45 ม.) กับระยะ spacing มาตรฐาน (7.5 ม.)",
+            explanation: "เมื่อคำนวณระยะไกลสุดจากจุดติดตั้งกลางห้องถึงมุมห้องได้ 2.45 m ซึ่งน้อยกว่าระยะครอบคลุมมาตรฐาน 7.5 m มาก ภายใต้สมมติฐานเพดานเรียบและไม่มีสิ่งกีดขวาง หัวตรวจจับควัน 1 จุดต่อห้องจึงเพียงพอ"
+          },
+          {
+            topic: "ระบบแจ้งเหตุเพลิงไหม้ (Fire Alarm)",
+            question: "เปรียบเทียบความสูงเพดานสูงสุด (Maximum ceiling height) ระหว่าง 'Heat detector - class A' กับ 'Heat detector - other classes' ข้อใดถูกต้อง?",
+            options: [
+              "Class A สูงสุด 9.0 ม. ส่วน Other classes สูงสุด 7.5 ม.",
+              "Class A สูงสุด 7.5 ม. ส่วน Other classes สูงสุด 9.0 ม.",
+              "ทั้งสองชนิดติดตั้งได้สูงสุดเท่ากันที่ 10.5 ม.",
+              "Class A สูงสุด 12.5 ม. ส่วน Other classes สูงสุด 10.5 ม."
+            ],
+            correctIndex: 0,
+            hint: "Class A เป็นรุ่นที่ไวต่ออุณหภูมิต่ำกว่าจึงติดได้สูงกว่า (9.0 ม.) ส่วนรุ่นอื่นติดได้ 7.5 ม.",
+            explanation: "ตามตาราง Limits of ceiling heights: Heat detector - class A ติดตั้งได้สูงสุด 9.0 m (up to 10% ได้ 10.5 m) ส่วน Heat detector - other classes ติดตั้งได้สูงสุด 7.5 m (up to 10% ได้ 10.5 m)"
+          },
+
+          // --- หมวด 4: Substation และระบบแรงสูง/การต่อลงดิน (3 ข้อ) ---
+          {
+            topic: "Substation และระบบแรงสูง/การต่อลงดิน",
+            question: "ตามมาตรฐาน IEC 62271-1 ค่ากระแสลัดวงจรสูงสุดชั่วขณะ (Peak value of maximum short-circuit current, I_dyn) และพิกัด Making Capacity (MC) ของเซอร์กิตเบรกเกอร์ 22 kV ที่ความถี่ 50 Hz (DC time-constant = 45 ms) คำนวณจาก Symmetrical breaking capacity (I_sc) ได้อย่างไร?",
+            options: [
+              "I_dyn = 1.414 x I_sc และ MC = 1.732 x I_sc",
+              "I_dyn = 2.5 x I_sc (หรือ 2.7 สำหรับเครื่องกำเนิดไฟฟ้า) และ MC = 2.55 x I_sc",
+              "I_dyn = 3.0 x I_sc และ MC = 3.5 x I_sc",
+              "I_dyn = 1.8 x I_sc และ MC = 2.0 x I_sc"
+            ],
+            correctIndex: 1,
+            hint: "2.55 มาจาก 1.8 x sqrt(2) ซึ่งรวมผลของ DC offset ในช่วง sub-transient",
+            explanation: "ตาม IEC 62271-1 ที่ 50 Hz (tau = 45 ms) ค่า I_dyn = 2.5 x I_sc (และ 2.7 x I_sc สำหรับเครื่องกำเนิดไฟฟ้า) ส่วน Making Capacity (MC) = 2.55 x Symmetrical breaking capacity (BC)"
+          },
+          {
+            topic: "Substation และระบบแรงสูง/การต่อลงดิน",
+            question: "ในการออกแบบระบบต่อลงดินแบบความต้านทานสูง (HRG) หากเลือกค่าตัวต้านทานต่อลงดินให้ 3Rg = Xc (ความจุสมมูลของระบบ) ค่าอิมพีแดนซ์ลำดับศูนย์รวม (Z0 = 3Rg // -jXc) จะมีค่าเท่าใด และเหตุใดกลุ่มเครื่องกำเนิดไฟฟ้าหลายตัวที่ต่อร่วมบัสเดียวกันจึงนิยมใช้ Broken-delta grounding transformer?",
+            options: [
+              "Z0 = 0.707 Xc มุม -45 องศา และ Broken-delta ช่วยตรวจจับแรงดันลำดับศูนย์ (3U0) ผ่านรีเลย์ 59G ได้สะดวก",
+              "Z0 = 1.414 Xc มุม +45 องศา และ Broken-delta ช่วยเพิ่มกระแสลัดวงจรให้เบรกเกอร์ตัดเร็วขึ้น",
+              "Z0 = 0.500 Xc มุม 0 องศา และ Broken-delta ใช้สำหรับแปลงแรงดันจาก 22 kV เป็น 400 V",
+              "Z0 = 1.000 Xc มุม -90 องศา และ Broken-delta ใช้เพื่อลดค่า Power Factor"
+            ],
+            correctIndex: 0,
+            hint: "3Rg ขนานกับ -jXc เมื่อขนาดเท่ากันจะได้ขนาด 1/sqrt(2) = 0.707 และมุม -45 องศา",
+            explanation: "Z0 = 3Rg // -jXc = (0.5 - j0.5)Xc = 0.707 Xc มุม -45° และสำหรับกลุ่มเครื่องกำเนิดไฟฟ้าหลายตัวที่ต่อร่วมบัส การต่อลงดินผ่าน Distribution grounding transformer แบบ Broken-delta (ตรวจจับ 3U0 ด้วยรีเลย์ 59G) ได้รับความนิยมเพราะสะดวกในการใช้งาน"
+          },
+          {
+            topic: "Substation และระบบแรงสูง/การต่อลงดิน",
+            question: "ระบบต่อลงดินแบบอิมพีแดนซ์ต่ำ (Low-Impedance Grounding - LRG) จำกัดกระแสลัดวงจรลงดินในช่วง 50 – 600 A หากระบบไฟฟ้าไม่มีจุดนิวทรอลให้ต่อลงดิน หม้อแปลงชนิดใดที่ได้รับความนิยมนำมาใช้สร้างจุดนิวทรอลเทียมเนื่องจากราคาถูกและให้เฉพาะกระแสลำดับศูนย์ไหลผ่าน?",
+            options: [
+              "หม้อแปลงออโต้ (Autotransformer)",
+              "หม้อแปลงขดลวดแบบซิกแซก (Zigzag Transformer)",
+              "หม้อแปลงวัดแรงดันแบบคาปาซิเตอร์ (CVT)",
+              "หม้อแปลงเดลตา-เดลตา (Delta-Delta Transformer)"
+            ],
+            correctIndex: 1,
+            hint: "การพันขดลวดสลับขั้วแบบฟันปลาทำให้ฟลักซ์ของกระแสลำดับบวกและลบหักล้างกันหมด เหลือแต่ลำดับศูนย์",
+            explanation: "หม้อแปลงที่ต่อขดลวดแบบ Zigzag ได้รับความนิยมมากในระบบ LRG เมื่อไม่มีจุดนิวทรอล เนื่องจากราคาถูก และการต่อขั้วขดลวดแบบซิกแซกทำให้มีกระแสไหลผ่านขดลวดเฉพาะกระแสลำดับศูนย์ (Zero-sequence current) เท่านั้น"
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // Application State Management
+    // =========================================================================
+    const state = {
+      currentSet: 'easy', // 'easy' | 'medium' | 'hard'
+      currentIndex: {
+        easy: 0,
+        medium: 0,
+        hard: 0
+      },
+      // เก็บคำตอบของผู้ใช้: userAnswers[set][qIndex] = selectedOptionIndex (หรือ null)
+      userAnswers: {
+        easy: Array(20).fill(null),
+        medium: Array(20).fill(null),
+        hard: Array(20).fill(null)
+      },
+      hintVisible: false,
+      gridOpen: false,
+      summaryOpen: false
+    };
+
+    const optionLabels = ['ก', 'ข', 'ค', 'ง'];
+
+    // =========================================================================
+    // Core Rendering Functions
+    // =========================================================================
+    function init() {
+      renderAll();
+    }
+
+    function renderAll() {
+      updateTabsUI();
+      updateSetHeaderUI();
+      renderQuestionGrid();
+      if (state.summaryOpen) {
+        renderSummaryView();
+      } else {
+        renderActiveQuestion();
+      }
+      updateGlobalProgress();
+    }
+
+    function updateTabsUI() {
+      const sets = ['easy', 'medium', 'hard'];
+      sets.forEach(setKey => {
+        const tab = document.getElementById(`tab-${setKey}`);
+        const badge = document.getElementById(`score-badge-${setKey}`);
+        const answers = state.userAnswers[setKey];
+        const questions = examData[setKey].questions;
+        const correctCount = answers.reduce((acc, ans, idx) => acc + (ans === questions[idx].correctIndex ? 1 : 0), 0);
+        const answeredCount = answers.filter(a => a !== null).length;
+
+        badge.textContent = `${correctCount}/20`;
+
+        if (state.currentSet === setKey) {
+          tab.className = "set-tab group relative flex flex-col sm:flex-row items-center justify-between p-2.5 sm:px-4 sm:py-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-blue-900 shadow-xs transition-all duration-200 cursor-pointer";
+          badge.className = "text-xs font-bold px-2 py-0.5 rounded-md mt-1 sm:mt-0 bg-blue-600 text-white";
+        } else {
+          tab.className = "set-tab group relative flex flex-col sm:flex-row items-center justify-between p-2.5 sm:px-4 sm:py-3 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-slate-700 transition-all duration-200 cursor-pointer";
+          badge.className = answeredCount === 20
+            ? "text-xs font-semibold px-2 py-0.5 rounded-md mt-1 sm:mt-0 bg-emerald-100 text-emerald-700"
+            : "text-xs font-semibold px-2 py-0.5 rounded-md mt-1 sm:mt-0 bg-slate-100 text-slate-600";
+        }
+      });
+    }
+
+    function updateGlobalProgress() {
+      const totalAnswered = ['easy', 'medium', 'hard'].reduce((sum, key) => {
+        return sum + state.userAnswers[key].filter(a => a !== null).length;
+      }, 0);
+      document.getElementById('global-progress-text').textContent = `${totalAnswered} / 60 ข้อ`;
+    }
+
+    function updateSetHeaderUI() {
+      const setObj = examData[state.currentSet];
+      const qIdx = state.currentIndex[state.currentSet];
+      const answers = state.userAnswers[state.currentSet];
+      const correctCount = answers.reduce((acc, ans, idx) => acc + (ans === setObj.questions[idx].correctIndex ? 1 : 0), 0);
+
+      const pill = document.getElementById('set-difficulty-pill');
+      pill.textContent = setObj.badgeText;
+      pill.className = `inline-block text-xs font-bold px-2.5 py-1 rounded-full mb-1 ${setObj.badgeClass}`;
+
+      document.getElementById('set-title').textContent = setObj.title;
+      document.getElementById('question-counter-label').textContent = `ข้อที่ ${qIdx + 1} จาก 20`;
+      document.getElementById('set-score-label').textContent = `ตอบถูก ${correctCount} ข้อ (ทำแล้ว ${answers.filter(a => a !== null).length}/20)`;
+
+      const progressPct = ((qIdx + 1) / 20) * 100;
+      document.getElementById('set-progress-bar').style.width = `${progressPct}%`;
+    }
+
+    function renderQuestionGrid() {
+      const container = document.getElementById('question-grid-buttons');
+      container.innerHTML = '';
+      const setObj = examData[state.currentSet];
+      const answers = state.userAnswers[state.currentSet];
+      const activeIdx = state.currentIndex[state.currentSet];
+
+      setObj.questions.forEach((q, idx) => {
+        const btn = document.createElement('button');
+        btn.textContent = idx + 1;
+        const userAns = answers[idx];
+        let style = "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200";
+
+        if (userAns !== null) {
+          if (userAns === q.correctIndex) {
+            style = "bg-emerald-500 text-white border-emerald-600";
+          } else {
+            style = "bg-rose-500 text-white border-rose-600";
+          }
+        }
+
+        if (idx === activeIdx && !state.summaryOpen) {
+          style += " ring-2 ring-blue-600 ring-offset-1 font-bold";
+        }
+
+        btn.className = `h-9 rounded-lg border text-xs sm:text-sm font-semibold transition cursor-pointer ${style}`;
+        btn.onclick = () => {
+          state.summaryOpen = false;
+          state.currentIndex[state.currentSet] = idx;
+          state.hintVisible = false;
+          renderAll();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderActiveQuestion() {
+      document.getElementById('quiz-card').classList.remove('hidden');
+      document.getElementById('summary-card').classList.add('hidden');
+
+      const setObj = examData[state.currentSet];
+      const qIdx = state.currentIndex[state.currentSet];
+      const q = setObj.questions[qIdx];
+      const userAns = state.userAnswers[state.currentSet][qIdx];
+      const isAnswered = userAns !== null;
+
+      // Topic & Status badges
+      document.getElementById('question-topic-badge').textContent = `หมวด: ${q.topic}`;
+      const statusBadge = document.getElementById('question-status-badge');
+      if (!isAnswered) {
+        statusBadge.textContent = "ยังไม่ได้ตอบ";
+        statusBadge.className = "text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500";
+      } else if (userAns === q.correctIndex) {
+        statusBadge.textContent = "✓ ตอบถูกต้อง";
+        statusBadge.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700";
+      } else {
+        statusBadge.textContent = "✕ ตอบผิด";
+        statusBadge.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700";
+      }
+
+      // Question text
+      document.getElementById('question-text').textContent = `${qIdx + 1}. ${q.question}`;
+
+      // Hint box
+      document.getElementById('hint-text').textContent = q.hint;
+      const hintBox = document.getElementById('hint-box');
+      const hintBtnText = document.getElementById('hint-btn-text');
+      if (state.hintVisible) {
+        hintBox.classList.remove('hidden');
+        hintBtnText.textContent = "ซ่อนคำใบ้ (Hint)";
+      } else {
+        hintBox.classList.add('hidden');
+        hintBtnText.textContent = "ดูคำใบ้ (Hint)";
+      }
+
+      // Options
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = '';
+
+      q.options.forEach((optText, optIdx) => {
+        const btn = document.createElement('button');
+        let cardStyle = "border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/40 text-slate-800";
+        let badgeStyle = "bg-slate-100 text-slate-700 border-slate-200";
+        let rightIcon = "";
+
+        if (isAnswered) {
+          if (optIdx === q.correctIndex) {
+            cardStyle = "border-emerald-500 bg-emerald-50/80 text-emerald-950 font-medium shadow-xs";
+            badgeStyle = "bg-emerald-600 text-white border-emerald-600";
+            rightIcon = `<span class="text-emerald-600 font-bold text-sm shrink-0">✓ เฉลยที่ถูก</span>`;
+          } else if (optIdx === userAns) {
+            cardStyle = "border-rose-500 bg-rose-50/80 text-rose-950";
+            badgeStyle = "bg-rose-600 text-white border-rose-600";
+            rightIcon = `<span class="text-rose-600 font-bold text-sm shrink-0">✕ คำตอบของคุณ</span>`;
+          } else {
+            cardStyle = "border-slate-200 bg-slate-50/60 text-slate-400 opacity-75";
+            badgeStyle = "bg-slate-100 text-slate-400 border-slate-200";
+          }
+        }
+
+        btn.className = `w-full text-left p-3.5 sm:p-4 rounded-xl border-2 transition-all duration-150 flex items-center justify-between gap-3 ${cardStyle} ${isAnswered ? 'cursor-default' : 'cursor-pointer'}`;
+        btn.disabled = isAnswered;
+        btn.innerHTML = `
+          <div class="flex items-start sm:items-center gap-3">
+            <span class="w-8 h-8 rounded-lg border flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 sm:mt-0 ${badgeStyle}">
+              ${optionLabels[optIdx]}
+            </span>
+            <span class="text-sm sm:text-base leading-snug">${optText}</span>
+          </div>
+          ${rightIcon}
+        `;
+
+        if (!isAnswered) {
+          btn.onclick = () => selectOption(optIdx);
+        }
+
+        optionsContainer.appendChild(btn);
+      });
+
+      // Explanation box
+      const expBox = document.getElementById('explanation-box');
+      if (isAnswered) {
+        expBox.classList.remove('hidden');
+        const isCorrect = userAns === q.correctIndex;
+        expBox.className = isCorrect
+          ? "mt-6 p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 transition-all"
+          : "mt-6 p-5 rounded-2xl border-2 border-rose-200 bg-rose-50/60 transition-all";
+
+        document.getElementById('explanation-icon').textContent = isCorrect ? "🎉" : "📘";
+        const expHeader = document.getElementById('explanation-header');
+        expHeader.textContent = isCorrect
+          ? `ยอดเยี่ยม! คุณตอบถูกต้อง (ข้อ ${optionLabels[q.correctIndex]})`
+          : `คำตอบที่ถูกต้องคือข้อ ${optionLabels[q.correctIndex]}`;
+        expHeader.className = isCorrect
+          ? "font-bold text-base sm:text-lg text-emerald-800"
+          : "font-bold text-base sm:text-lg text-rose-800";
+
+        document.getElementById('explanation-text').textContent = q.explanation;
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      // Prev / Next Buttons
+      document.getElementById('prev-btn').disabled = qIdx === 0;
+      const nextBtnText = document.getElementById('next-btn-text');
+      nextBtnText.textContent = qIdx === 19 ? "ดูสรุปผลคะแนน" : "ข้อถัดไป";
+    }
+
+    // =========================================================================
+    // User Actions
+    // =========================================================================
+    function switchSet(setKey) {
+      state.currentSet = setKey;
+      state.hintVisible = false;
+      state.summaryOpen = false;
+      renderAll();
+    }
+
+    function selectOption(optIdx) {
+      const qIdx = state.currentIndex[state.currentSet];
+      if (state.userAnswers[state.currentSet][qIdx] !== null) return;
+      state.userAnswers[state.currentSet][qIdx] = optIdx;
+      renderAll();
+    }
+
+    function toggleHint() {
+      state.hintVisible = !state.hintVisible;
+      renderActiveQuestion();
+    }
+
+    function toggleQuestionGrid() {
+      state.gridOpen = !state.gridOpen;
+      const drawer = document.getElementById('question-grid-drawer');
+      if (state.gridOpen) {
+        drawer.classList.remove('hidden');
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+
+    function prevQuestion() {
+      const qIdx = state.currentIndex[state.currentSet];
+      if (qIdx > 0) {
+        state.currentIndex[state.currentSet] = qIdx - 1;
+        state.hintVisible = false;
+        renderAll();
+      }
+    }
+
+    function nextQuestion() {
+      const qIdx = state.currentIndex[state.currentSet];
+      if (qIdx < 19) {
+        state.currentIndex[state.currentSet] = qIdx + 1;
+        state.hintVisible = false;
+        renderAll();
+      } else {
+        showSummaryModal();
+      }
+    }
+
+    function showSummaryModal() {
+      state.summaryOpen = true;
+      renderAll();
+    }
+
+    function closeSummaryModal() {
+      state.summaryOpen = false;
+      renderAll();
+    }
+
+    function renderSummaryView() {
+      document.getElementById('quiz-card').classList.add('hidden');
+      document.getElementById('summary-card').classList.remove('hidden');
+
+      const setKey = state.currentSet;
+      const setObj = examData[setKey];
+      const answers = state.userAnswers[setKey];
+
+      let correct = 0;
+      const topicStats = {};
+
+      setObj.questions.forEach((q, idx) => {
+        if (!topicStats[q.topic]) {
+          topicStats[q.topic] = { total: 0, correct: 0 };
+        }
+        topicStats[q.topic].total += 1;
+
+        if (answers[idx] === q.correctIndex) {
+          correct += 1;
+          topicStats[q.topic].correct += 1;
+        }
+      });
+
+      const wrongOrUnanswered = 20 - correct;
+      document.getElementById('summary-title').textContent = `สรุปผลการทำข้อสอบ ${setObj.title.split('—')[0].trim()}`;
+      document.getElementById('summary-score').textContent = `${correct} / 20`;
+      document.getElementById('summary-correct').textContent = correct;
+      document.getElementById('summary-wrong').textContent = wrongOrUnanswered;
+
+      const emojiEl = document.getElementById('summary-emoji');
+      const subtitleEl = document.getElementById('summary-subtitle');
+      if (correct >= 16) {
+        emojiEl.textContent = "🏆";
+        subtitleEl.textContent = "ยอดเยี่ยมมาก! คุณแม่นยำในเนื้อหาและมาตรฐานวิศวกรรมไฟฟ้าชุดนี้เป็นอย่างดี";
+      } else if (correct >= 12) {
+        emojiEl.textContent = "👍";
+        subtitleEl.textContent = "ทำได้ดี! ลองทบทวนข้อที่ผิดอีกเล็กน้อยเพื่อเก็บคะแนนเต็มในวันสอบจริง";
+      } else {
+        emojiEl.textContent = "📚";
+        subtitleEl.textContent = "แนะนำให้กดกลับไปดูคำใบ้ (Hint) และอ่านคำอธิบายเฉลยในแต่ละข้อเพื่อทบทวนครับ";
+      }
+
+      // Render Topic Breakdown
+      const breakdownList = document.getElementById('topic-breakdown-list');
+      breakdownList.innerHTML = '';
+      Object.entries(topicStats).forEach(([topicName, stat]) => {
+        const pct = Math.round((stat.correct / stat.total) * 100);
+        const row = document.createElement('div');
+        row.className = "flex flex-col gap-1";
+        row.innerHTML = `
+          <div class="flex justify-between font-medium text-slate-700">
+            <span>${topicName}</span>
+            <span class="font-bold text-slate-900">${stat.correct} / ${stat.total} ข้อ (${pct}%)</span>
+          </div>
+          <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+            <div class="bg-blue-600 h-full rounded-full" style="width: ${pct}%"></div>
+          </div>
+        `;
+        breakdownList.appendChild(row);
+      });
+
+      // Next Set Button visibility
+      const nextSetBtn = document.getElementById('next-set-cta');
+      if (setKey === 'hard') {
+        nextSetBtn.classList.add('hidden');
+      } else {
+        nextSetBtn.classList.remove('hidden');
+        nextSetBtn.textContent = setKey === 'easy' ? "ไปทำชุดที่ 2 (ปานกลาง) →" : "ไปทำชุดที่ 3 (ยาก) →";
+      }
+    }
+
+    function goToNextSet() {
+      if (state.currentSet === 'easy') switchSet('medium');
+      else if (state.currentSet === 'medium') switchSet('hard');
+    }
+
+    function confirmResetSet() {
+      const modal = document.getElementById('custom-modal');
+      modal.classList.remove('hidden');
+      document.getElementById('modal-confirm-btn').onclick = () => {
+        resetCurrentSetDirect();
+        closeCustomModal();
+      };
+    }
+
+    function closeCustomModal() {
+      document.getElementById('custom-modal').classList.add('hidden');
+    }
+
+    function resetCurrentSetDirect() {
+      state.userAnswers[state.currentSet] = Array(20).fill(null);
+      state.currentIndex[state.currentSet] = 0;
+      state.hintVisible = false;
+      state.summaryOpen = false;
+      renderAll();
+    }
+
+    // Initialize App on load
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
